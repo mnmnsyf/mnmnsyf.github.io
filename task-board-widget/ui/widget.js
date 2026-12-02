@@ -147,37 +147,10 @@
     }
     root.appendChild(row);
 
-    // ---- day card: today, or the day picked below ----
+    // ---- today card: week / month strip on top, the picked day below ----
     if (selDay == null || lastToday !== today) { selDay = today; anchor = today; }
     lastToday = today;
-    const dayItems = on(selDay).slice().sort(order);
-    const dayRs = rangesOn(selDay);
-    const tc = el('div', 'card');
-    const th = el('div', 'hd');
-    const dd = Math.round((selDay - today) / DAY);
-    const rel = dd === 0 ? '今天' : dd === 1 ? '明天' : dd === -1 ? '昨天' : '';
-    th.appendChild(el('h2', null, rel || md(selDay) + ' ' + wd(selDay)));
-    const hr = el('span', 'c', rel ? md(selDay) + ' ' + wd(selDay) : '');
-    if (selDay !== today) { const back = el('span', 'pill', '回到今天'); back.onclick = () => { selDay = today; anchor = today; render(last); }; hr.appendChild(back); }
-    th.appendChild(hr);
-    tc.appendChild(th);
-    const list = el('div', 'list');
-    dayRs.forEach(r => list.appendChild(row3({ tm: '', title: r.title, kind: 'range' })));
-    const MAX = 7;
-    dayItems.slice(0, MAX).forEach(i => list.appendChild(row3({ tm: shortTime(i.time), title: i.title, kind: i.kind, link: i.link, key: i.kind === 'done' ? null : 'i:' + i.id })));
-    if (dayItems.length > MAX) {
-      const m = el('div', 'more link', '还有 ' + (dayItems.length - MAX) + ' 件 · 打开完整任务板');
-      m.onclick = () => W.openBoard(); list.appendChild(m);
-    }
-    if (!dayItems.length && !dayRs.length) list.appendChild(el('div', 'none', '这天没有排的事'));
-    tc.appendChild(list);
-    root.appendChild(tc);
-
-    // ---- keep-going card: every day + two-minute chores + quick notes ----
-    root.appendChild(keepGoing(D, todayS, today));
-
-    // ---- calendar card: week or month ----
-    const wc = el('div', 'card');
+    const wc = el('div', 'card cal');
     const wh = el('div', 'hd');
     let first, last7, label;
     if (mode === 'month') {
@@ -226,19 +199,7 @@
       grid.appendChild(d);
     }
     wc.appendChild(grid);
-
-    if (mode === 'week') {
-      const ahead = items.filter(i => { const t = parse(i.date); return t > today && t >= first && t <= last7 && i.kind !== 'done' && !tk(i) && t !== selDay; })
-        .sort((a, b) => parse(a.date) - parse(b.date) || mins(a.time) - mins(b.time));
-      const important = ahead.filter(i => i.kind === 'due').concat(ahead.filter(i => i.kind !== 'due')).slice(0, 4)
-        .sort((a, b) => parse(a.date) - parse(b.date) || mins(a.time) - mins(b.time));
-      if (important.length) {
-        wc.appendChild(el('div', 'sep'));
-        const l2 = el('div', 'list');
-        important.forEach(i => l2.appendChild(row3({ tm: wd(parse(i.date)), title: i.title, kind: i.kind, link: i.link, key: 'i:' + i.id })));
-        wc.appendChild(l2);
-      }
-    } else {
+    if (mode === 'month') {
       const rsM = (D.ranges || []).filter(r => parse(r.end) >= first && parse(r.start) <= last7);
       if (rsM.length) {
         const k = el('div', 'legend2');
@@ -246,7 +207,46 @@
         wc.appendChild(k);
       }
     }
+
+    // the picked day (today unless you tapped another day)
+    wc.appendChild(el('div', 'sep'));
+    const dayItems = on(selDay).slice().sort(order);
+    const dayRs = rangesOn(selDay);
+    const dd = Math.round((selDay - today) / DAY);
+    const rel = dd === 0 ? '今天' : dd === 1 ? '明天' : dd === -1 ? '昨天' : '';
+    const th = el('div', 'dayhd');
+    th.appendChild(el('b', null, rel || wd(selDay)));
+    th.appendChild(el('span', 'c', md(selDay) + (rel ? ' ' + wd(selDay) : '')));
+    if (selDay !== today) { const back = el('span', 'pill', '回到今天'); back.onclick = () => { selDay = today; anchor = today; render(last); }; th.appendChild(back); }
+    wc.appendChild(th);
+    const list = el('div', 'list');
+    dayRs.forEach(r => list.appendChild(row3({ tm: '', title: r.title, kind: 'range' })));
+    const MAX = 7;
+    dayItems.slice(0, MAX).forEach(i => list.appendChild(row3({ tm: shortTime(i.time), title: i.title, kind: i.kind, link: i.link, key: i.kind === 'done' ? null : 'i:' + i.id })));
+    if (dayItems.length > MAX) {
+      const m = el('div', 'more link', '还有 ' + (dayItems.length - MAX) + ' 件 · 打开完整任务板');
+      m.onclick = () => W.openBoard(); list.appendChild(m);
+    }
+    if (!dayItems.length && !dayRs.length) list.appendChild(el('div', 'none', '这天没有排的事'));
+    wc.appendChild(list);
+
+    // what's still coming this week, so nothing hides behind a tap
+    if (mode === 'week') {
+      const ahead = items.filter(i => { const t = parse(i.date); return t > today && t >= first && t <= last7 && i.kind !== 'done' && !tk(i) && t !== selDay; })
+        .sort((a, b) => parse(a.date) - parse(b.date) || mins(a.time) - mins(b.time));
+      const important = ahead.filter(i => i.kind === 'due').concat(ahead.filter(i => i.kind !== 'due')).slice(0, 4)
+        .sort((a, b) => parse(a.date) - parse(b.date) || mins(a.time) - mins(b.time));
+      if (important.length) {
+        wc.appendChild(el('div', 'sub2', first === monday(today) ? '这周接下来' : '这周'));
+        const l2 = el('div', 'list');
+        important.forEach(i => l2.appendChild(row3({ tm: wd(parse(i.date)), title: i.title, kind: i.kind, link: i.link, key: 'i:' + i.id })));
+        wc.appendChild(l2);
+      }
+    }
     root.appendChild(wc);
+
+    // ---- keep-going card: every day + two-minute chores + quick notes ----
+    root.appendChild(keepGoing(D, todayS, today));
 
     function shift(n) {
       if (mode === 'month') { const a = new Date(anchor); return Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + n, 1); }

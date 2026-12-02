@@ -112,10 +112,18 @@ a.tt:hover{text-decoration:underline;text-decoration-color:var(--fg-3)}
 .it:hover .x{opacity:1}
 .it .x:hover{color:var(--red)}
 .it.compact{grid-template-columns:16px 1fr auto;padding:3px 6px}
-.kg .sub2{font-size:11px;font-weight:600;color:var(--fg-3);margin:6px 0 1px;letter-spacing:.02em}
+.cal .sub2,.kg .sub2{font-size:11px;font-weight:600;color:var(--fg-3);margin:6px 0 1px;letter-spacing:.02em}
 .kg .hd{margin-bottom:2px}
 .qn{-webkit-app-region:no-drag;width:100%;margin-top:8px;font:inherit;font-size:13px;color:var(--fg);background:var(--card-2);border:none;border-radius:10px;padding:7px 10px;outline:none;box-shadow:inset 0 0 0 .5px var(--hair);user-select:text;cursor:text}
 .qn:focus{box-shadow:inset 0 0 0 1.5px var(--blue)}
 .qn::placeholder{color:var(--fg-3)}
 .qn-hint{font-size:11.5px;color:var(--blue);font-weight:600;padding:3px 2px 0;min-height:0}
 .qn-hint:empty{display:none}
+
+/* v6: today merged into the week card */
+.cal .dayhd{display:flex;align-items:baseline;gap:6px;margin:2px 0 4px}
+.cal .dayhd b{font-size:15px;font-weight:700}
+.cal .dayhd .c{color:var(--fg-3);font-size:12px}
+.cal .dayhd .pill{margin-left:auto}
+.cal .sub2{margin-top:8px}
+.cal .sep{margin:2px 0 8px}

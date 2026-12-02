@@ -1,6 +1,6 @@
 {
-  "version": 5,
+  "version": 6,
   "minShell": 5,
-  "note": "慢慢推卡片、打勾划掉、随手记、无边框完整任务板",
+  "note": "本周和今天合成一张卡",
   "files": ["widget.html", "widget.css", "widget.js", "quicknote.js", "board.html"]
 }
