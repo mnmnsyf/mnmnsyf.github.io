@@ -1,7 +1,7 @@
 {
-  "version": 8,
+  "version": 9,
   "minShell": 5,
-  "name": "v1.8.0",
-  "note": "做完的收成一行，这周只留截止",
+  "name": "v1.9.0",
+  "note": "已做完那一行可以点开了",
   "files": ["widget.html", "widget.css", "widget.js", "quicknote.js", "board.html"]
 }
