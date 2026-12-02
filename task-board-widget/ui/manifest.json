@@ -1,0 +1,6 @@
+{
+  "version": 5,
+  "minShell": 5,
+  "note": "慢慢推卡片、打勾划掉、随手记、无边框完整任务板",
+  "files": ["widget.html", "widget.css", "widget.js", "quicknote.js", "board.html"]
+}
