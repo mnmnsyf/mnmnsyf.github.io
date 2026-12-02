@@ -127,3 +127,9 @@ a.tt:hover{text-decoration:underline;text-decoration-color:var(--fg-3)}
 .cal .dayhd .pill{margin-left:auto}
 .cal .sub2{margin-top:8px}
 .cal .sep{margin:2px 0 8px}
+
+/* v8: finished items fold into one line */
+.fold{display:flex;align-items:center;gap:9px;margin:6px 0 2px;padding:3px 0 3px 63px;color:var(--fg-3);font-size:12.5px;cursor:pointer;user-select:none}
+.fold.compact{padding-left:0}
+.fold:hover{color:var(--fg-2)}
+.fold .chev{display:inline-block;width:16px;text-align:center;font-size:14px;line-height:1}

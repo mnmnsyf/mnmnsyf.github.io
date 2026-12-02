@@ -7,6 +7,7 @@
   const W = window.widget;
   let last = null;
   let selDay = null, anchor = null, lastToday = null;
+  const unfold = {}; // which "已做完 N 件" lines are open
 
   const parse = s => { const p = String(s).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); };
   const iso = t => { const d = new Date(t); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
@@ -222,22 +223,26 @@
     const list = el('div', 'list');
     dayRs.forEach(r => list.appendChild(row3({ tm: '', title: r.title, kind: 'range' })));
     const MAX = 7;
-    dayItems.slice(0, MAX).forEach(i => list.appendChild(row3({ tm: shortTime(i.time), title: i.title, kind: i.kind, link: i.link, key: i.kind === 'done' ? null : 'i:' + i.id })));
-    if (dayItems.length > MAX) {
-      const m = el('div', 'more link', '还有 ' + (dayItems.length - MAX) + ' 件 · 打开完整任务板');
+    const isDone = i => i.kind === 'done' || tk(i);
+    const dayRow = i => row3({ tm: shortTime(i.time), title: i.title, kind: i.kind, link: i.link, key: i.kind === 'done' ? null : 'i:' + i.id });
+    const openDay = dayItems.filter(i => !isDone(i)), doneDay = dayItems.filter(isDone);
+    openDay.slice(0, MAX).forEach(i => list.appendChild(dayRow(i)));
+    if (openDay.length > MAX) {
+      const m = el('div', 'more link', '还有 ' + (openDay.length - MAX) + ' 件 · 打开完整任务板');
       m.onclick = () => W.openBoard(); list.appendChild(m);
     }
     if (!dayItems.length && !dayRs.length) list.appendChild(el('div', 'none', '这天没有排的事'));
+    else if (!openDay.length && !dayRs.length) list.appendChild(el('div', 'none', dd === 0 ? '今天的事都做完了' : '这天的事都做完了'));
     wc.appendChild(list);
+    foldDone(wc, 'day', doneDay.map(dayRow), false);
 
     // what's still coming this week, so nothing hides behind a tap
     if (mode === 'week') {
-      const ahead = items.filter(i => { const t = parse(i.date); return t > today && t >= first && t <= last7 && i.kind !== 'done' && !tk(i) && t !== selDay; })
-        .sort((a, b) => parse(a.date) - parse(b.date) || mins(a.time) - mins(b.time));
-      const important = ahead.filter(i => i.kind === 'due').concat(ahead.filter(i => i.kind !== 'due')).slice(0, 4)
-        .sort((a, b) => parse(a.date) - parse(b.date) || mins(a.time) - mins(b.time));
+      // only deadlines; everything else shows as dots above
+      const important = items.filter(i => { const t = parse(i.date); return i.kind === 'due' && t > today && t >= first && t <= last7 && !tk(i) && t !== selDay; })
+        .sort((a, b) => parse(a.date) - parse(b.date) || mins(a.time) - mins(b.time)).slice(0, 3);
       if (important.length) {
-        wc.appendChild(el('div', 'sub2', first === monday(today) ? '这周接下来' : '这周'));
+        wc.appendChild(el('div', 'sub2', first === monday(today) ? '这周的截止' : '这周截止'));
         const l2 = el('div', 'list');
         important.forEach(i => l2.appendChild(row3({ tm: wd(parse(i.date)), title: i.title, kind: i.kind, link: i.link, key: 'i:' + i.id })));
         wc.appendChild(l2);
@@ -256,7 +261,9 @@
     // ---- status line ----
     const st = el('div', 'status');
     const vname = n => 'v1.' + n + '.0';
-    if (s.toast) st.textContent = String(s.toast).replace(/ ?第 ?(\d+) ?版/g, (_, n) => ' ' + vname(n));
+    // "already up to date" needs no message
+    const toast = s.toast && !/最新/.test(s.toast) ? String(s.toast).replace(/ ?第 ?(\d+) ?版/g, (_, n) => ' ' + vname(n)).replace('现在连不上 GitHub，先用手上这版', '暂时连不上 GitHub，稍后再试') : '';
+    if (toast) st.textContent = toast;
     else if (s.status === 'login') {
       st.appendChild(document.createTextNode('登录过期了，'));
       const a = el('span', 'link', '点这里重新登录'); a.onclick = () => W.login(); st.appendChild(a);
@@ -283,16 +290,21 @@
     if (daily.length) h.appendChild(el('span', 'c', '今天 ' + doneDaily + '/' + daily.length));
     c.appendChild(h);
 
-    const sect = (name, rows) => {
+    // ticked rows fold into one line at the bottom of the card
+    const finished = [];
+    const sect = (name, list) => {
+      const rows = [];
+      list.forEach(o => (isTicked(o.key) ? finished : rows).push(row3(o)));
       if (!rows.length) return;
       c.appendChild(el('div', 'sub2', name));
       const l = el('div', 'list');
       rows.forEach(r => l.appendChild(r));
       c.appendChild(l);
     };
-    sect('每天', daily.map(d => row3({ title: d.title, kind: 'todo', link: d.link, key: 'd:' + todayS + ':' + d.id, compact: true })));
-    sect('两分钟小事', quick.map(q => row3({ title: q.title, kind: 'note', link: q.link, key: 'q:' + q.id, compact: true })));
-    sect('随手记', loose.map(n => row3({ title: n.text, kind: 'note', key: 'i:qn-' + n.id, compact: true, del: () => delNote(n.id) })));
+    sect('每天', daily.map(d => ({ title: d.title, kind: 'todo', link: d.link, key: 'd:' + todayS + ':' + d.id, compact: true })));
+    sect('两分钟小事', quick.map(q => ({ title: q.title, kind: 'note', link: q.link, key: 'q:' + q.id, compact: true })));
+    sect('随手记', loose.map(n => ({ title: n.text, kind: 'note', key: 'i:qn-' + n.id, compact: true, del: () => delNote(n.id) })));
+    foldDone(c, 'kg', finished, true);
 
     // input
     const box = el('input', 'qn'); box.id = 'qn'; box.type = 'text'; box.maxLength = 300; box.spellcheck = false;
@@ -316,6 +328,18 @@
     });
     c.appendChild(box); c.appendChild(hint);
     return c;
+  }
+  // "已做完 N 件": one line, tap to open the crossed-out rows
+  function foldDone(card, id, rows, compact) {
+    if (!rows.length) return;
+    const open = !!unfold[id];
+    const f = el('div', 'fold' + (compact ? ' compact' : '') + (open ? ' open' : ''));
+    f.appendChild(el('span', 'chev', open ? '⌄' : '›'));
+    f.appendChild(el('span', null, '已做完 ' + rows.length + ' 件'));
+    f.title = open ? '收起' : '点开看看';
+    f.onclick = () => { unfold[id] = !open; render(last); };
+    card.appendChild(f);
+    if (open) { const l = el('div', 'list'); rows.forEach(r => l.appendChild(r)); card.appendChild(l); }
   }
   function delNote(id) {
     put('notes', notes().filter(n => n.id !== id));
