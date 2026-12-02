@@ -255,13 +255,14 @@
 
     // ---- status line ----
     const st = el('div', 'status');
-    if (s.toast) st.textContent = s.toast;
+    const vname = n => 'v1.' + n + '.0';
+    if (s.toast) st.textContent = String(s.toast).replace(/ ?第 ?(\d+) ?版/g, (_, n) => ' ' + vname(n));
     else if (s.status === 'login') {
       st.appendChild(document.createTextNode('登录过期了，'));
       const a = el('span', 'link', '点这里重新登录'); a.onclick = () => W.login(); st.appendChild(a);
     } else if (s.fetchedAt) {
       const t = new Date(s.fetchedAt);
-      st.textContent = '更新于 ' + t.toLocaleTimeString('zh-CN', { hour: 'numeric', minute: '2-digit', hour12: true }) + ' · 右键可以设置';
+      st.textContent = '更新于 ' + t.toLocaleTimeString('zh-CN', { hour: 'numeric', minute: '2-digit', hour12: true }) + ' · ' + vname(s.ui || 0) + ' · 右键可以设置';
     }
     root.appendChild(st);
 

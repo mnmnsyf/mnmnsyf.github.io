@@ -1,6 +1,7 @@
 {
-  "version": 6,
+  "version": 7,
   "minShell": 5,
-  "note": "本周和今天合成一张卡",
+  "name": "v1.7.0",
+  "note": "版本号改成 v 开头",
   "files": ["widget.html", "widget.css", "widget.js", "quicknote.js", "board.html"]
 }
