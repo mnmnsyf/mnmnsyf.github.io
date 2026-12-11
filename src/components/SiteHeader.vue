@@ -30,9 +30,6 @@
           <a class="button button-primary" href="#/engine"
             >{{ t('Selected work') }} <span aria-hidden="true">→</span></a
           >
-          <a class="button" :href="assetUrl(resumeHref)" target="_blank" rel="noopener"
-            >{{ t('Résumé (PDF)') }} <span aria-hidden="true">↗</span></a
-          >
           <a class="button" href="mailto:sheyfff@gmail.com">{{ t('Get in touch') }}</a>
         </div>
       </div>
@@ -122,8 +119,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { assetUrl } from '@/assetUrl'
-import { resumeHref, site } from '@/data/site'
+import { site } from '@/data/site'
 import { news } from '@/data/news'
 import { skillModules } from '@/data/modules'
 import { locale, localize, t } from '@/i18n'

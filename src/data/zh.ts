@@ -17,8 +17,6 @@ export const zh: Record<string, string> = {
   Skills: '技能',
   'Personal Website': '个人网站',
   'Main navigation': '主导航',
-  Résumé: '简历',
-  'Résumé (PDF)': '简历',
   'Fiona She': '佘泳霏',
   'Jump to': '快速跳转',
   'Open command palette': '打开命令面板',

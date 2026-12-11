@@ -304,12 +304,9 @@ test('role pages show one project at a time with clear switching', async () => {
   assert.ok(!html.includes('href="#/projects'), 'no links to the retired Projects page')
 })
 
-test('resume PDF is linked from every page through the build base', async () => {
-  const { resumeHref } = await server.ssrLoadModule('/src/data/site.ts')
-  const expected = `${server.config.base}${resumeHref.slice(1)}`
+test('no page links a resume, since it differs by role', async () => {
   for (const [section, pageHtml] of pages)
-    assert.ok(pageHtml.includes(`href="${expected}"`), `${section} links the resume`)
-  assert.ok(pages.get('top').includes('Résumé (PDF)'))
+    assert.ok(!/Fiona_She_Resume|Résumé/.test(pageHtml), `${section} has no resume link`)
 })
 
 test('Chinese version translates the site and presents Fiona as a game developer', async () => {

@@ -20,9 +20,6 @@
         <span class="nav-indicator" :style="indicator" aria-hidden="true"></span>
       </nav>
       <div class="topbar-actions">
-        <a class="resume-link" :href="assetUrl(resumeHref)" target="_blank" rel="noopener">{{
-          t('Résumé')
-        }}</a>
         <button
           type="button"
           class="lang-switch"
@@ -77,7 +74,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { assetUrl } from '@/assetUrl'
-import { resumeHref, site, sections } from '@/data/site'
+import { site, sections } from '@/data/site'
 import { sectionHref, type SectionId } from '@/navigation'
 import { useTheme } from '@/theme'
 import { locale, t, toggleLocale } from '@/i18n'
