@@ -287,19 +287,25 @@ test('project notes toggle sits beside resources and highlights come from author
   }
 })
 
-test('role pages show one project at a time with clear switching', async () => {
+test('role pages scroll through every project, with the index following along', async () => {
   const countArticles = (page) => [...page.matchAll(/<article id="/g)].length
-  for (const module of skillModules) assert.equal(countArticles(pages.get(module.id)), 1)
+  for (const module of skillModules) {
+    const group = projectGroups.find((g) => g.id === module.projectGroup)
+    assert.equal(
+      countArticles(pages.get(module.id)),
+      group.projects.length,
+      `${module.id} lists all`,
+    )
+  }
   for (const { section, project } of roleProjects) {
     const href = `#/${section}/${project.id}`
     const page = projectPages.get(href)
-    assert.equal(countArticles(page), 1, `${href} renders alone`)
     assert.ok(page.includes(`<article id="${project.id}"`))
     const currentLinks = [...page.matchAll(/<a\b[^>]*\brail-link\b[^>]*aria-current="true"/g)]
     assert.equal(currentLinks.length, 1, `${href} highlights one index entry`)
     assert.ok(currentLinks[0][0].includes(`href="${href}"`))
-    assert.ok(page.includes('aria-label="Next project:'))
-    assert.ok(page.includes('aria-label="Previous project:'))
+    assert.ok(!page.includes('Next project'), `${href} has no next-project pager`)
+    assert.ok(!page.includes('Previous project'), `${href} has no previous-project pager`)
   }
   assert.ok(!html.includes('href="#/projects'), 'no links to the retired Projects page')
 })
