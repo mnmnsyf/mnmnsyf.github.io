@@ -2,12 +2,11 @@
   <article :id="p.id" class="project">
     <header class="p-head">
       <p class="p-meta">
-        <span v-if="index" class="p-index">{{ pad(index) }}</span>
         <span v-if="p.period">{{ p.period }}</span>
         <span v-if="p.role">{{ p.role }}</span>
         <span v-if="demo" class="live-badge">{{ t('Live demo') }}</span>
       </p>
-      <h3 class="p-title">{{ p.title }}</h3>
+      <component :is="`h${level}`" class="p-title">{{ p.title }}</component>
       <p class="p-summary">{{ p.summary }}</p>
       <ul class="p-stack" :aria-label="t('Technologies')">
         <li v-for="tech in p.tech" :key="tech">{{ tech }}</li>
@@ -57,7 +56,7 @@
       :class="{ solo: !figures.length }"
     >
       <section v-if="figures.length" class="p-results">
-        <h4 class="spec-label">{{ t('Results') }}</h4>
+        <component :is="sub" class="spec-label">{{ t('Results') }}</component>
         <ul>
           <li v-for="item in figures" :key="item.text">
             <strong v-if="item.figure" class="figure">{{ item.figure }}</strong>
@@ -66,13 +65,12 @@
         </ul>
       </section>
       <section v-if="highlights.length" class="p-highlights">
-        <h4 class="spec-label">
+        <component :is="sub" class="spec-label">
           {{ t(p.modules?.length ? 'Systems I owned' : 'What I built') }}
-        </h4>
+        </component>
         <ol>
-          <li v-for="(item, i) in highlights" :key="item.target">
+          <li v-for="item in highlights" :key="item.target">
             <button type="button" class="highlight" @click="openAt(item.target)">
-              <span class="h-num">{{ pad(i + 1) }}</span>
               <span class="h-body">
                 <strong>{{ item.title }}</strong>
                 <span v-if="item.tags?.length" class="h-tags">
@@ -101,7 +99,7 @@
       <div class="p-notes-clip">
         <div class="p-notes-inner">
           <section v-if="p.body?.length" class="notes-block">
-            <h4 class="spec-label">{{ t('Write-up') }}</h4>
+            <component :is="sub" class="spec-label">{{ t('Write-up') }}</component>
             <div class="writeup" :class="{ 'has-illustration': p.illustration }">
               <div class="prose notes-prose">
                 <p v-for="(paragraph, i) in p.body" :id="`${p.id}-p${i}`" :key="i" tabindex="-1">
@@ -112,7 +110,7 @@
             </div>
           </section>
           <section v-if="isMandateOrder && p.media?.length" class="notes-block">
-            <h4 class="spec-label">{{ t('Concept art') }}</h4>
+            <component :is="sub" class="spec-label">{{ t('Concept art') }}</component>
             <MediaGrid :items="p.media" :columns="p.mediaColumns" />
           </section>
           <section
@@ -120,31 +118,53 @@
             :id="`${p.id}-m${i}`"
             :key="module.title"
             class="notes-block module"
+            :class="{ expanded: openModule === i }"
             tabindex="-1"
           >
-            <div class="module-head">
-              <span class="h-num">{{ pad(i + 1) }}</span>
-              <h4>{{ module.title }}</h4>
-              <p v-if="highlights[i]?.tags?.length" class="h-tags module-tags">
-                <span v-for="tag in highlights[i]!.tags" :key="tag">{{ tag }}</span>
-              </p>
-            </div>
-            <IllustrationFigure
-              v-if="module.illustration"
-              :illustration="module.illustration"
-              class="module-illustration"
-            />
-            <div class="module-grid" :class="{ stacked: module.mediaColumns === 1 }">
-              <div class="prose notes-prose">
-                <p v-for="(paragraph, p) in module.body" :key="p">{{ paragraph }}</p>
-                <ModuleResults v-if="module.results?.length" :results="module.results" />
+            <component :is="sub" class="module-heading">
+              <button
+                :id="`${p.id}-m${i}-head`"
+                type="button"
+                class="module-head"
+                :aria-expanded="openModule === i"
+                :aria-controls="`${p.id}-m${i}-panel`"
+                @click="toggleModule(i)"
+              >
+                <span class="module-title">{{ module.title }}</span>
+                <span v-if="highlights[i]?.tags?.length" class="h-tags module-tags">
+                  <span v-for="tag in highlights[i]!.tags" :key="tag">{{ tag }}</span>
+                </span>
+                <span class="module-chevron" aria-hidden="true"></span>
+              </button>
+            </component>
+            <div
+              :id="`${p.id}-m${i}-panel`"
+              class="module-panel"
+              role="region"
+              :aria-labelledby="`${p.id}-m${i}-head`"
+              :inert="openModule !== i"
+            >
+              <div class="module-panel-clip">
+                <div class="module-panel-inner">
+                  <IllustrationFigure
+                    v-if="module.illustration"
+                    :illustration="module.illustration"
+                    class="module-illustration"
+                  />
+                  <div class="module-grid" :class="{ stacked: module.mediaColumns === 1 }">
+                    <div class="prose notes-prose">
+                      <p v-for="(paragraph, k) in module.body" :key="k">{{ paragraph }}</p>
+                      <ModuleResults v-if="module.results?.length" :results="module.results" />
+                    </div>
+                    <VariantToggle v-if="module.variants?.length" :variants="module.variants" />
+                    <MediaGrid
+                      v-else-if="module.media?.length"
+                      :items="module.media"
+                      :columns="module.mediaColumns ?? 1"
+                    />
+                  </div>
+                </div>
               </div>
-              <VariantToggle v-if="module.variants?.length" :variants="module.variants" />
-              <MediaGrid
-                v-else-if="module.media?.length"
-                :items="module.media"
-                :columns="module.mediaColumns ?? 1"
-              />
             </div>
           </section>
           <p v-if="p.note" class="project-note">{{ p.note }}</p>
@@ -180,9 +200,14 @@ const lazyDemo = (loader: () => Promise<{ default: Component }>) =>
 const demos: Record<string, Component> = {
   'jello-simulation': lazyDemo(() => import('./demos/SpringLattice.vue')),
   'ik-skinning': lazyDemo(() => import('./demos/IkChain.vue')),
+  'cesium-stochastic-splats': lazyDemo(() => import('./demos/SplatConvergence.vue')),
 }
 
-const props = defineProps<{ project: Project; index?: number }>()
+const props = withDefaults(defineProps<{ project: Project; index?: number; level?: 2 | 3 }>(), {
+  level: 3,
+})
+/** Headings follow the page outline: h2 on a page with no section heading above, else h3. */
+const sub = computed(() => `h${props.level + 1}`)
 /** The project as shown, in the current language. */
 const p = computed(() => localize(props.project))
 const demo = computed(() => demos[props.project.id])
@@ -195,8 +220,17 @@ const figures = computed(() =>
 )
 // Notes start expanded so the full technical write-up is visible; the toggle collapses them.
 const open = ref(true)
-
-const pad = (n: number) => String(n).padStart(2, '0')
+/** System write-ups behave as an accordion: one open at a time, the first by default. */
+const openModule = ref<number | null>(0)
+function toggleModule(i: number) {
+  openModule.value = openModule.value === i ? null : i
+  if (openModule.value !== i) return
+  // A long write-up above may have just collapsed; keep the opened one in view.
+  window.setTimeout(() => {
+    const el = document.getElementById(`${props.project.id}-m${i}`)
+    if (el && el.getBoundingClientRect().top < 72) scrollToElement(el)
+  }, 300)
+}
 
 function scrollToElement(el: HTMLElement) {
   const header =
@@ -212,6 +246,8 @@ function toggle() {
 }
 async function openAt(target: string) {
   open.value = true
+  const module = target.match(/-m(\d+)$/)
+  if (module) openModule.value = Number(module[1])
   await nextTick()
   const el = document.getElementById(target)
   if (!el) return
@@ -236,58 +272,44 @@ function close() {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 18px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--text-faint);
   margin-bottom: 16px;
 }
-.p-index {
-  color: var(--accent);
-}
 .live-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 9px;
-  border-radius: 999px;
   color: var(--accent);
-  background: var(--accent-soft);
-}
-.live-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
+  font-weight: 500;
 }
 .p-title {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(38px, 4.4vw, 60px);
+  font-weight: 600;
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--heading-tracking);
   max-width: 20ch;
 }
 .p-summary {
   margin-top: 20px;
-  max-width: 62ch;
-  font-size: 18px;
+  max-width: var(--measure);
+  font-size: var(--text-body);
   line-height: 1.6;
   color: var(--text-muted);
 }
 .p-stack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 22px;
+  margin-top: 18px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 .p-stack li {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  padding: 3px 10px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
-  color: var(--text-muted);
+  display: inline-block;
+  white-space: nowrap;
+}
+/* Separators trail each item, so a wrapped line never starts with a dot. */
+.p-stack li:not(:last-child)::after {
+  content: ' · ';
+  white-space: pre;
+  color: var(--accent);
 }
 
 /* Action row: resources and the notes toggle share one line. */
@@ -310,14 +332,14 @@ function close() {
   padding: 0 16px;
   border: 1px solid var(--rule-strong);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
   background: var(--bg);
   transition:
-    border-color 0.2s,
-    background-color 0.2s,
-    color 0.2s;
+    border-color 180ms,
+    background-color 180ms,
+    color 180ms;
 }
 .p-actions .link-row > a span {
   color: var(--accent);
@@ -349,7 +371,7 @@ function close() {
   width: 10px;
   height: 1.5px;
   background: currentColor;
-  transition: transform 0.35s var(--ease-out);
+  transition: transform 240ms var(--ease-out);
 }
 .toggle-icon::after {
   transform: rotate(90deg);
@@ -394,11 +416,9 @@ function close() {
   padding-left: 28px;
 }
 .spec-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-faint);
   margin-bottom: 14px;
 }
@@ -409,16 +429,17 @@ function close() {
 .p-results li {
   display: grid;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--text-muted);
 }
 .figure {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 54px;
+  font-weight: 600;
+  font-size: clamp(2.25rem, 3.6vw, 3rem);
+  font-variant-numeric: tabular-nums;
   line-height: 0.9;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--heading-tracking);
   color: var(--accent);
 }
 .p-highlights ol {
@@ -435,52 +456,48 @@ function close() {
 .highlight {
   width: 100%;
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 16px;
+  grid-template-columns: minmax(0, 1fr) 16px;
   gap: 12px;
   padding: 16px 0;
   text-align: left;
-  transition: padding 0.3s var(--ease-out);
 }
-.highlight:hover {
-  padding-left: 6px;
+.h-body {
+  transition: transform 180ms var(--ease-out);
 }
-.h-num {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--accent);
-  padding-top: 4px;
+.highlight:hover .h-body {
+  transform: translateX(6px);
 }
 .h-body {
   display: grid;
   gap: 4px;
 }
 .h-body strong {
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 500;
   line-height: 1.45;
   color: var(--text);
 }
 .h-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 4px;
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 .h-tags span {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.4;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: var(--text-muted);
-  background: var(--bg-inset);
+  display: inline-block;
+  white-space: nowrap;
+}
+.h-tags span:not(:last-child)::after {
+  content: ' · ';
+  white-space: pre;
+  color: var(--accent);
 }
 .module-tags {
-  grid-column: 2;
   margin: 2px 0 0;
 }
 .h-text {
-  font-size: 13.5px;
+  font-size: var(--text-sm);
   line-height: 1.55;
   color: var(--text-muted);
   display: -webkit-box;
@@ -493,8 +510,8 @@ function close() {
   opacity: 0;
   transform: translateY(-4px);
   transition:
-    opacity 0.25s,
-    transform 0.3s var(--ease-out);
+    opacity 240ms,
+    transform 240ms var(--ease-out);
 }
 .highlight:hover .h-go,
 .highlight:focus-visible .h-go {
@@ -507,7 +524,7 @@ function close() {
 .p-notes {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.55s var(--ease-out);
+  transition: grid-template-rows 240ms var(--ease-out);
 }
 .p-notes.open {
   grid-template-rows: 1fr;
@@ -525,8 +542,8 @@ function close() {
   opacity: 0;
   transform: translateY(-8px);
   transition:
-    opacity 0.35s ease,
-    transform 0.45s var(--ease-out);
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
 }
 .p-notes.open .p-notes-inner {
   opacity: 1;
@@ -542,9 +559,9 @@ function close() {
   outline: none;
 }
 .notes-prose {
-  font-size: 15.5px;
+  font-size: var(--text-body);
   color: var(--text-muted);
-  max-width: 72ch;
+  max-width: var(--measure);
 }
 .notes-prose p:target,
 .notes-prose p:focus {
@@ -560,18 +577,90 @@ function close() {
   margin-bottom: 22px;
   max-width: 880px;
 }
+/* System write-ups as an accordion. The open item sits on a tinted panel. */
+.notes-block + .notes-block.module {
+  padding-top: 0;
+  border-top: 0;
+}
+.notes-block.module + .notes-block.module {
+  margin-top: 6px;
+}
+.notes-block.module {
+  margin-inline: -20px;
+  border-radius: 12px;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.notes-block.module.expanded {
+  background: var(--bg-inset);
+}
+.module-heading {
+  margin: 0;
+}
 .module-head {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 12px;
-  align-items: baseline;
-  margin-bottom: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  align-items: center;
+  width: 100%;
+  padding: 18px 20px;
+  text-align: left;
+  border-radius: 12px;
 }
-.module-head h4 {
+.module-head:hover .module-title {
+  color: var(--accent);
+}
+.module-title {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 30px;
-  line-height: 1.1;
+  font-weight: 600;
+  font-size: var(--text-heading);
+  line-height: 1.15;
+  color: var(--text);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.module-head .module-tags {
+  grid-column: 1;
+  grid-row: 2;
+}
+.module-chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 10px;
+  height: 10px;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.expanded .module-chevron {
+  transform: translateY(2px) rotate(-135deg);
+}
+.module-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--ease-out);
+}
+.expanded .module-panel {
+  grid-template-rows: 1fr;
+}
+.module-panel-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.module-panel-inner {
+  padding: 2px 20px 24px;
+  opacity: 0;
+  filter: blur(6px);
+  transition:
+    opacity 280ms var(--ease-out),
+    filter 280ms var(--ease-out);
+}
+.expanded .module-panel-inner {
+  opacity: 1;
+  filter: none;
+}
+/* The first sentence of an open write-up leads in the main ink, the rest stays muted. */
+.module-panel-inner .notes-prose > p:first-child {
+  color: var(--text);
 }
 .module-grid {
   display: grid;
@@ -589,7 +678,7 @@ function close() {
 }
 .project-note {
   margin-top: 28px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-style: italic;
   color: var(--text-faint);
 }
@@ -597,8 +686,8 @@ function close() {
   display: inline-flex;
   gap: 8px;
   margin-top: 28px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 .notes-close:hover {
@@ -629,21 +718,29 @@ function close() {
 }
 @media (max-width: 640px) {
   .p-summary {
-    font-size: 16.5px;
-  }
-  .figure {
-    font-size: 44px;
+    font-size: var(--text-body);
   }
   .p-notes-inner {
     padding: 24px 18px 20px;
   }
-  .module-head h4 {
-    font-size: 25px;
+  .notes-block.module {
+    margin-inline: -10px;
+  }
+  .module-head {
+    padding: 16px 10px;
+  }
+  .module-panel-inner {
+    padding: 2px 10px 20px;
   }
 }
 @media print {
-  .p-notes {
+  .p-notes,
+  .module-panel {
     grid-template-rows: 1fr;
+  }
+  .module-panel-inner {
+    opacity: 1;
+    filter: none;
   }
   .p-notes-inner {
     opacity: 1;

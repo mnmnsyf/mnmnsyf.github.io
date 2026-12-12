@@ -25,6 +25,7 @@ const { skillModules } = await server.ssrLoadModule('/src/data/modules.ts')
 async function renderPage(initialHash) {
   const app = createSSRApp(App, { initialHash })
   app.directive('reveal', { getSSRProps: () => ({}) })
+  app.directive('blur-words', { getSSRProps: () => ({}) })
   return renderToString(app)
 }
 const pages = new Map(
@@ -149,13 +150,16 @@ test('carousel navigation wraps and pauses automatic changes for interaction and
 
 test('Entry and role pages render as separate sections, with no separate Projects page', async () => {
   const entryHtml = pages.get('top')
-  assert.ok(entryHtml.includes('Welcome to my personal website.'))
+  assert.ok(entryHtml.includes('class="hero-title">Fiona She</h1>'))
+  assert.ok(
+    entryHtml.includes('Graphics engineer building <em>rendering</em>, <em>simulation</em>'),
+  )
   assert.ok(!entryHtml.includes('<article id="project-mo"'))
   assert.ok(!sections.some((section) => section.id === 'projects'))
   for (const role of ['engine', 'gameplay']) {
     const roleHtml = pages.get(role)
     assert.ok(roleHtml.includes('<article id="project-mo"'), `${role} opens on Mandate Order`)
-    assert.ok(!roleHtml.includes('Welcome to my personal website.'))
+    assert.ok(!roleHtml.includes('class="hero-title"'))
     assert.ok(!roleHtml.includes('id="experience"'))
   }
   assert.ok(pages.get('graphics').includes('<article id="cesium-stochastic-splats"'))
@@ -222,7 +226,7 @@ test('asset URLs respect preview subdirectories without changing external or sec
   }
 })
 
-test('website uses Fiona without Chinese profile text and describes ongoing deep learning', () => {
+test('website uses Fiona without Chinese profile text and states the 2027 internship search', () => {
   const entry = pages.get('top')
   assert.ok(entry.includes('Fiona She'))
   for (const pageHtml of pages.values()) {
@@ -233,9 +237,10 @@ test('website uses Fiona without Chinese profile text and describes ongoing deep
     assert.ok(!text.includes('Yongfei'))
     assert.ok(!/[\u3400-\u9fff]/u.test(text))
   }
-  assert.ok(entry.includes('C++ software systems'))
+  assert.ok(entry.includes('Seeking 2027 internships in graphics'))
+  assert.ok(entry.includes('Dec 2027'))
   assert.ok(entry.includes('CSCI 566'))
-  assert.ok(entry.includes('deep learning'))
+  assert.ok(entry.includes('neural denoising'))
   assert.ok(entry.includes('PyTorch'))
 })
 
@@ -311,8 +316,19 @@ test('role pages scroll through every project, with the index following along', 
 })
 
 test('no page links a resume, since it differs by role', async () => {
-  for (const [section, pageHtml] of pages)
+  for (const [section, pageHtml] of pages) {
     assert.ok(!/Fiona_She_Resume|Résumé/.test(pageHtml), `${section} has no resume link`)
+  }
+})
+
+test('the top bar keeps an Entry link home', async () => {
+  for (const [section, pageHtml] of pages) {
+    const nav = pageHtml.slice(
+      pageHtml.indexOf('class="section-nav"'),
+      pageHtml.indexOf('</nav>', pageHtml.indexOf('class="section-nav"')),
+    )
+    assert.ok(nav.includes('href="#/"') && nav.includes('Entry'), `${section} nav has Entry`)
+  }
 })
 
 test('Chinese version translates the site and presents Fiona as a game developer', async () => {
@@ -326,11 +342,16 @@ test('Chinese version translates the site and presents Fiona as a game developer
     for (const { section, project } of roleProjects)
       zhProjects.set(`${section}/${project.id}`, await renderPage(`#/${section}/${project.id}`))
     const entry = zhPages.get('top')
-    assert.ok(entry.includes('欢迎来到我的个人主页。'))
+    assert.ok(
+      entry.includes(
+        '图形与游戏开发：<em>渲染</em>、<em>物理仿真</em>、高性能 <em>C++ 引擎系统</em>。',
+      ),
+    )
     assert.ok(entry.includes('佘泳霏'))
     assert.ok(entry.includes('游戏开发'))
     assert.match(entry, /class="lang-switch"[^>]*aria-checked="true"/)
-    assert.ok(entry.includes('游戏开发、软件工程、图形学'))
+    // The big contact block is gone from the shared footer.
+    assert.ok(!entry.includes('游戏开发、软件工程、图形学'))
     assert.ok(!entry.includes('欢迎来聊'))
     const all = [...zhPages.values(), ...zhProjects.values()].join('')
     const text = all.replace(/<[^>]*>/g, '')

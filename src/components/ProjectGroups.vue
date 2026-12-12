@@ -1,9 +1,7 @@
 <template>
   <div class="projects-layout">
     <nav class="project-rail" :aria-label="t('Project index')">
-      <p class="rail-count">
-        <span>{{ pad(order.get(current)!) }}</span> / {{ pad(entries.length) }} {{ t('projects') }}
-      </p>
+      <p class="rail-count">{{ entries.length }} {{ t('projects') }}</p>
       <div class="rail-group">
         <a
           v-for="entry in entries"
@@ -13,7 +11,6 @@
           :class="{ current: current === entry.project.id }"
           :aria-current="current === entry.project.id ? 'true' : undefined"
         >
-          <span class="rail-num">{{ pad(entry.index) }}</span>
           <span class="rail-title">{{ t(entry.project.title) }}</span>
         </a>
       </div>
@@ -28,7 +25,6 @@
           class="chip"
           :class="{ current: current === entry.project.id }"
           :aria-current="current === entry.project.id ? 'true' : undefined"
-          ><span>{{ pad(entry.index) }}</span
           >{{ t(entry.project.title) }}</a
         >
       </nav>
@@ -59,19 +55,16 @@ import { t } from '@/i18n'
 const props = defineProps<{ group: ProjectGroup; section: string; target?: string | null }>()
 
 const entries = props.group.projects.map((project, i) => ({ project, index: i + 1 }))
-const order = new Map(entries.map((entry) => [entry.project.id, entry.index]))
 const current = ref(
   entries.find((entry) => entry.project.id === props.target)?.project.id ?? entries[0]!.project.id,
 )
 watch(
   () => props.target,
   (id) => {
-    if (id && order.has(id)) current.value = id
+    if (id && entries.some((entry) => entry.project.id === id)) current.value = id
   },
 )
 watch(current, () => void nextTick(centerChip))
-
-const pad = (n: number) => String(n).padStart(2, '0')
 
 const chips = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
@@ -135,19 +128,16 @@ onBeforeUnmount(() => {
   scrollbar-width: none;
   display: grid;
   gap: 22px;
-  padding-right: 4px;
+  /* Room for the current item's highlight, which bleeds left of the text column. */
+  padding: 0 4px 0 12px;
+  margin-left: -12px;
 }
 .rail-count {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--text-faint);
   padding-bottom: 14px;
   border-bottom: 1px solid var(--text);
-}
-.rail-count span {
-  color: var(--accent);
 }
 .rail-group {
   display: grid;
@@ -155,35 +145,24 @@ onBeforeUnmount(() => {
 }
 .rail-link {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 6px;
-  padding: 7px 10px;
-  margin-left: -10px;
+  padding: 8px 12px;
+  margin-left: -12px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: var(--text-sm);
   line-height: 1.35;
   color: var(--text-muted);
   transition:
-    background-color 0.25s,
-    color 0.25s;
+    background-color 240ms,
+    color 240ms;
 }
 .rail-link:hover {
   color: var(--text);
   background: var(--bg-inset);
   text-decoration: none;
 }
-.rail-num {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-faint);
-  padding-top: 1px;
-}
 .rail-link.current {
   color: var(--bg);
   background: var(--text);
-}
-.rail-link.current .rail-num {
-  color: var(--accent);
 }
 /* Compact index for narrow screens */
 .project-chips {
@@ -226,14 +205,9 @@ onBeforeUnmount(() => {
     padding: 6px 12px;
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--text-muted);
     white-space: nowrap;
-  }
-  .chip span {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: var(--text-faint);
   }
   .chip:hover {
     text-decoration: none;
@@ -243,9 +217,6 @@ onBeforeUnmount(() => {
     background: var(--text);
     border-color: var(--text);
     color: var(--bg);
-  }
-  .chip.current span {
-    color: var(--accent);
   }
 }
 </style>

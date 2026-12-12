@@ -1,21 +1,5 @@
 <template>
   <footer class="footer">
-    <div class="footer-cta">
-      <template v-if="locale === 'zh'">
-        <p class="footer-kicker">求职意向</p>
-        <p class="footer-line">游戏开发、软件工程、图形学</p>
-      </template>
-      <template v-else>
-        <p class="footer-kicker">Seeking 2027 full-time roles</p>
-        <p class="footer-line">Systems, graphics, simulation — <em>let’s talk.</em></p>
-      </template>
-      <div class="footer-email">
-        <a :href="`mailto:${email}`">{{ email }}</a>
-        <button type="button" class="copy" @click="copy">
-          <span aria-live="polite">{{ t(copied ? 'Copied' : 'Copy') }}</span>
-        </button>
-      </div>
-    </div>
     <div class="footer-bottom">
       <nav class="link-row footer-links" :aria-label="t('Contact and profiles')">
         <a
@@ -48,22 +32,8 @@ import { site, navLinks } from '@/data/site'
 import IconGlyph from './IconGlyph.vue'
 import { locale, t } from '@/i18n'
 
-const email = navLinks.find((l) => l.href.startsWith('mailto:'))!.href.slice('mailto:'.length)
-const copied = ref(false)
 const clock = ref('PT')
 let timer: ReturnType<typeof setInterval> | undefined
-let reset: ReturnType<typeof setTimeout> | undefined
-
-async function copy() {
-  try {
-    await navigator.clipboard.writeText(email)
-    copied.value = true
-    clearTimeout(reset)
-    reset = setTimeout(() => (copied.value = false), 1800)
-  } catch {
-    window.location.href = `mailto:${email}`
-  }
-}
 
 /** Local time where the reader is likely to be: Beijing for Chinese, Los Angeles otherwise. */
 const formatters = {
@@ -86,65 +56,14 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   clearInterval(timer)
-  clearTimeout(reset)
 })
 </script>
 
 <style scoped>
 .footer {
-  margin-top: 160px;
-  border-top: 1px solid var(--text);
-  padding-top: 56px;
-}
-.footer-kicker {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.footer-line {
-  margin: 14px 0 28px;
-  font-family: var(--font-display);
-  font-size: clamp(40px, 6vw, 84px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  max-width: 16ch;
-}
-.footer-line em {
-  color: var(--text-muted);
-}
-.footer-email {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-}
-.footer-email a {
-  font-size: clamp(18px, 2vw, 24px);
-  color: var(--text);
-  border-bottom: 1px solid var(--text);
-}
-.footer-email a:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  text-decoration: none;
-}
-.copy {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 5px 12px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 999px;
-  color: var(--text-muted);
-  min-width: 72px;
-}
-.copy:hover {
-  color: var(--text);
-  border-color: var(--text-muted);
+  margin-top: 120px;
 }
 .footer-bottom {
-  margin-top: 72px;
   padding: 22px 0 36px;
   border-top: 1px solid var(--rule);
   display: flex;
@@ -158,7 +77,7 @@ onBeforeUnmount(() => {
   gap: 0.45rem;
   border: 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .footer-links a:hover {
   color: var(--text);
@@ -167,8 +86,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 24px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--text-faint);
 }
 .clock {

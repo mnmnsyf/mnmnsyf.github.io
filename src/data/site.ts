@@ -9,7 +9,7 @@ export interface NavLink {
 /** Public identity and recruiting information. */
 export const site = {
   name: 'Fiona She',
-  roleLine: 'Software Engineer · C++ Systems, Performance & Tooling',
+  roleLine: 'Graphics Engineer · Rendering, Simulation & C++ Engine Systems',
   photo: { src: '/portrait.jpg', alt: 'Fiona She' },
 
   /**
@@ -18,22 +18,24 @@ export const site = {
    * no external or user input reaches this field.
    */
   bio: [
-    `I'm a software engineer who builds performance-critical C++ systems, from graph and
-     spatial algorithms in a shipped real-time strategy game to developer-facing SDKs and tools.`,
+    `I'm a graphics engineer working on rendering, simulation and the real-time C++ systems
+     underneath, from Gaussian splatting in CesiumJS and neural denoising in UE5 to a shipped
+     real-time strategy game.`,
     `At
      <a href="https://www.digisky.com/" target="_blank" rel="noopener">Chengdu Digital Sky</a>
      (intern to full-time, two-plus years) I owned eight production systems for
      <a href="https://www.digisky.com/product/mo" target="_blank" rel="noopener">Mandate Order</a>,
      now on Steam Early Access: pathfinding for 2,000+ agents, spatial indexing, a data-driven skill
      system, and the input and UI frameworks.`,
-    `<strong>Seeking 2027 full-time roles in C++ software systems, backend and infrastructure, and
-     performance engineering.</strong> M.S. in Computer Science at
-     <a href="https://www.usc.edu/" target="_blank" rel="noopener">USC</a>, May 2027 (current course:
-     CSCI 566 Deep Learning). ICPC medalist; research assistant at UCLA's
+    `<strong>Seeking 2027 internships in graphics, rendering and simulation, and game engine
+     programming.</strong> M.S. in Computer Science at
+     <a href="https://www.usc.edu/" target="_blank" rel="noopener">USC</a>, Dec 2027 (current course:
+     CSCI 566 Deep Learning). AI full-stack engineer at
+     <a href="https://faishion.ai/" target="_blank" rel="noopener">fAIshion.ai</a>. ICPC medalist; research collaborator at UCLA's
      <a href="https://www.math.ucla.edu/aivc/" target="_blank" rel="noopener">AIVC Lab</a> and co-first author of
      <a href="#/research/articulatearena">ArticulateArena</a>. Recently: an
      <a href="#/engine/angle-graphics-sdk">ANGLE-based .NET graphics SDK</a> and
-     <a href="#/graphics/path-tracing-denoising">deep learning for path-tracing denoising</a> in PyTorch.`,
+     <a href="#/graphics/path-tracing-denoising">Ray Repair</a>, neural denoising for path tracing in UE5 and PyTorch.`,
   ],
 
   lastUpdated: 'November 2026',

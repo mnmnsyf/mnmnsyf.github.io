@@ -1,267 +1,204 @@
 <template>
-  <div ref="root" class="work-index" @pointermove="onMove" @pointerleave="onLeave">
-    <ol class="work-rows">
-      <li v-for="(item, index) in items" :key="item.href">
-        <a
-          :href="item.href"
-          class="work-row"
-          :class="{ dim: hovered >= 0 && hovered !== index }"
-          @pointerenter="enter(index, $event)"
-          @focus="hovered = index"
-          @blur="hovered = -1"
-        >
-          <span class="work-number">{{ String(index + 1).padStart(2, '0') }}</span>
-          <span class="work-title">{{ t(item.title) }}</span>
-          <span class="work-kind">{{ t(item.kind) }}</span>
-          <span class="work-year">{{ item.year }}</span>
-          <span class="work-arrow" aria-hidden="true">→</span>
-        </a>
-      </li>
-    </ol>
-    <div
-      class="work-preview"
-      :class="{ show: hovered >= 0 && pointerFine }"
-      :style="{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0) rotate(${tilt}deg)` }"
-      aria-hidden="true"
-    >
-      <img
-        v-for="(item, index) in items"
-        :key="item.image"
-        :src="assetUrl(item.image)"
-        alt=""
-        loading="lazy"
-        :class="{ current: index === hovered, diagram: item.image.endsWith('.svg') }"
-      />
-    </div>
-  </div>
+  <ul class="work-matrix">
+    <li v-for="item in items" :key="item.href" :class="['work-card', item.size]">
+      <a :href="item.href" class="work-link">
+        <span class="work-media" :class="{ diagram: item.image.endsWith('.svg') }">
+          <img :src="assetUrl(item.image)" alt="" loading="lazy" decoding="async" />
+        </span>
+        <span class="work-body">
+          <span class="work-meta">
+            <span>{{ t(item.kind) }}</span>
+            <span class="tabular">{{ item.year }}</span>
+          </span>
+          <span class="work-title"
+            >{{ t(item.title) }} <span class="work-arrow" aria-hidden="true">→</span></span
+          >
+          <span class="work-summary">{{ t(item.summary) }}</span>
+        </span>
+      </a>
+    </li>
+  </ul>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { assetUrl } from '@/assetUrl'
 import { t } from '@/i18n'
 
+/** The matrix below the flagship; `wide` cards span two columns. */
 const items = [
   {
-    title: 'Mandate Order',
-    kind: 'Shipped · UE5 · C++',
-    year: '2023–25',
-    href: '#/engine/project-mo',
-    image: '/project-mo-siege.png',
+    title: 'CesiumJS Gaussian Splats',
+    summary: 'Progressive accumulation that brings stochastic splats to sorted quality',
+    kind: 'Open source · WebGL 2 / GLSL',
+    year: '2026',
+    href: '#/graphics/cesium-stochastic-splats',
+    image: '/cesium-splats-zoom.jpg',
+    size: 'wide',
   },
   {
     title: 'ArticulateArena',
+    summary: 'Evaluating articulated objects by the motions their joints induce',
     kind: 'Research · co-first author',
     year: '2026',
     href: '#/research/articulatearena',
     image: '/articulatearena-category.png',
+    size: '',
+  },
+  {
+    title: 'K-42 Interceptor',
+    summary: 'Build a rocket, fly it by hand, and steer a DART-style probe into an asteroid',
+    kind: 'Game jam · Project lead',
+    year: '2026',
+    href: '#/gameplay/k42-interceptor',
+    image: '/k42-liftoff-poster.jpg',
+    size: '',
   },
   {
     title: 'ANGLE Graphics SDK',
+    summary: 'Native C++ EGL bridge to managed OpenGL ES APIs for .NET',
     kind: 'C++ / C# · EGL · GLES',
     year: '2026',
     href: '#/engine/angle-graphics-sdk',
     image: '/angle-sdk-architecture.svg',
+    size: '',
   },
   {
-    title: 'Path Tracing Denoising',
-    kind: 'UE5 · PyTorch · ongoing',
+    title: 'Ray Repair',
+    summary: 'Neural denoisers for low-sample path tracing, compared live in UE5',
+    kind: 'UE5 · PyTorch · course project',
     year: '2026',
     href: '#/graphics/path-tracing-denoising',
     image: '/denoising-workflow.svg',
-  },
-  {
-    title: 'Mass-Spring Soft Body',
-    kind: 'Simulation · live demo',
-    year: '2026',
-    href: '#/graphics/jello-simulation',
-    image: '/jello-scene.jpg',
+    size: '',
   },
   {
     title: 'Inverse Kinematics & Skinning',
+    summary: 'Jacobian IK through automatic differentiation, with mesh skinning',
     kind: 'Animation · live demo',
     year: '2026',
     href: '#/graphics/ik-skinning',
     image: '/ik-lbs-vs-dqs.jpg',
+    size: '',
+  },
+  {
+    title: 'Mass-Spring Soft Body',
+    summary: 'Spring lattice with constraint-based collisions, Euler and RK4',
+    kind: 'Simulation · live demo',
+    year: '2026',
+    href: '#/graphics/jello-simulation',
+    image: '/jello-scene.jpg',
+    size: 'wide',
   },
 ]
-
-const root = ref<HTMLElement | null>(null)
-const hovered = ref(-1)
-const pointerFine = ref(false)
-const pos = reactive({ x: 0, y: 0 })
-const tilt = ref(0)
-const target = { x: 0, y: 0 }
-let raf = 0
-let running = false
-let entering = true
-
-/** The preview trails the pointer with critically damped easing and leans into motion. */
-function follow() {
-  const dx = target.x - pos.x
-  const dy = target.y - pos.y
-  pos.x += dx * 0.16
-  pos.y += dy * 0.16
-  tilt.value += (Math.max(-8, Math.min(8, dx * 0.05)) - tilt.value) * 0.12
-  if (Math.abs(dx) + Math.abs(dy) > 0.3 || Math.abs(tilt.value) > 0.05) {
-    raf = requestAnimationFrame(follow)
-  } else running = false
-}
-
-function onMove(event: PointerEvent) {
-  if (event.pointerType !== 'mouse' || !root.value) return
-  const rect = root.value.getBoundingClientRect()
-  target.x = event.clientX - rect.left
-  target.y = event.clientY - rect.top
-  if (entering) {
-    // Appear under the pointer rather than flying in from the last exit point.
-    pos.x = target.x
-    pos.y = target.y
-    entering = false
-  }
-  if (!running) {
-    running = true
-    raf = requestAnimationFrame(follow)
-  }
-}
-function enter(index: number, event: PointerEvent) {
-  hovered.value = index
-  onMove(event)
-}
-function onLeave() {
-  hovered.value = -1
-  entering = true
-}
-
-onMounted(() => {
-  pointerFine.value =
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-})
-onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 
 <style scoped>
-.work-index {
-  position: relative;
-}
-.work-rows {
-  border-top: 1px solid var(--rule);
-}
-.work-row {
+.work-matrix {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 220px) 72px 24px;
-  align-items: baseline;
-  gap: 16px;
-  padding: 22px 0;
-  border-bottom: 1px solid var(--rule);
-  color: var(--text);
-  transition:
-    opacity 0.35s ease,
-    padding 0.35s var(--ease-out);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
 }
-.work-row:hover,
-.work-row:focus-visible {
+.work-card.wide {
+  grid-column: span 2;
+}
+.work-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg-inset);
+  color: var(--text);
+  overflow: hidden;
+  transition: border-color var(--dur) var(--ease-out);
+}
+.work-link:hover,
+.work-link:focus-visible {
   text-decoration: none;
   color: var(--text);
-  padding-left: 12px;
+  border-color: var(--accent);
 }
-.work-row.dim {
-  opacity: 0.35;
-}
-.work-number,
-.work-kind,
-.work-year {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-faint);
-  letter-spacing: 0.02em;
-}
-.work-title {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.4vw, 46px);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-}
-.work-year {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.work-arrow {
-  color: var(--accent);
-  transform: translateX(-8px);
-  opacity: 0;
-  transition:
-    transform 0.35s var(--ease-out),
-    opacity 0.35s;
-}
-.work-row:hover .work-arrow,
-.work-row:focus-visible .work-arrow {
-  transform: none;
-  opacity: 1;
-}
-.work-preview {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 300px;
+.work-media {
+  position: relative;
+  display: block;
   aspect-ratio: 16 / 10;
-  margin: -100px 0 0 40px;
-  pointer-events: none;
-  z-index: 3;
-  border-radius: 6px;
   overflow: hidden;
-  background: var(--bg-inset);
-  box-shadow: 0 24px 60px -18px #00000059;
-  clip-path: inset(50% 50% 50% 50% round 6px);
-  transition: clip-path 0.45s var(--ease-in-out);
-  will-change: transform;
+  background: #0b0b0b;
 }
-.work-preview.show {
-  clip-path: inset(0 0 0 0 round 6px);
+.wide .work-media {
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 260px;
 }
-.work-preview img {
+.work-media img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
-  transform: scale(1.12);
-  transition:
-    opacity 0.35s ease,
-    transform 0.6s var(--ease-out);
+  transition: transform var(--dur-slow) var(--ease-out);
 }
-.work-preview img.diagram {
-  object-fit: contain;
-  padding: 18px;
+.work-media.diagram {
   background: var(--bg-raised);
 }
-.work-preview img.current {
-  opacity: 1;
-  transform: none;
+.work-media.diagram img {
+  object-fit: contain;
+  padding: 22px;
 }
-@media (max-width: 760px) {
-  .work-row {
-    grid-template-columns: 30px minmax(0, 1fr) 18px;
-    gap: 4px 10px;
-    padding: 18px 0;
+:root:not([data-theme='light']) .work-media.diagram img {
+  /* The diagrams are drawn for paper; invert them into the darkroom palette. */
+  filter: invert(0.92) hue-rotate(180deg);
+}
+.work-link:hover .work-media img {
+  transform: scale(1.03);
+}
+.work-body {
+  display: grid;
+  gap: 8px;
+  padding: 20px 22px 22px;
+}
+.work-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.work-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-heading);
+  line-height: 1.15;
+  letter-spacing: var(--heading-tracking);
+}
+.work-arrow {
+  display: inline-block;
+  color: var(--accent);
+  transition: transform var(--dur) var(--ease-out);
+}
+.work-link:hover .work-arrow {
+  transform: translateX(6px);
+}
+.work-summary {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+@media (max-width: 960px) {
+  .work-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .work-kind {
-    grid-column: 2;
-    grid-row: 2;
+}
+@media (max-width: 640px) {
+  .work-matrix {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .work-year {
-    display: none;
+  .work-card.wide {
+    grid-column: auto;
   }
-  .work-arrow {
-    opacity: 1;
-    transform: none;
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .work-preview {
-    display: none;
+  .wide .work-media {
+    aspect-ratio: 16 / 10;
+    min-height: 0;
   }
 }
 </style>

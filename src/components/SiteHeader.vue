@@ -1,140 +1,286 @@
 <template>
   <div id="top" class="entry">
-    <header class="hero">
-      <VoronoiField />
-      <div class="hero-scrim" aria-hidden="true"></div>
-      <div class="hero-inner">
-        <p class="hero-kicker">
-          <span class="status-dot" aria-hidden="true"></span
-          >{{ t('Welcome to my personal website.') }}
-        </p>
-        <h1 class="hero-title">
-          <span class="hero-line"
-            ><span>{{ t(site.name) }}</span></span
+    <header ref="viewport" class="viewport" :data-scene="scene" :data-hero="variant">
+      <div class="scene-layer">
+        <Transition name="scene" mode="out-in">
+          <VoronoiField v-if="scene === 'voronoi'" ref="sceneRef" />
+          <JelloPlayground v-else-if="scene === 'soft'" ref="sceneRef" />
+          <SplatScene v-else ref="sceneRef" />
+        </Transition>
+      </div>
+      <div class="viewport-shade" aria-hidden="true"></div>
+      <SplatTitle
+        v-if="variant === 'overdrive'"
+        :host="viewport"
+        @ready="(ok) => (splatTitle = ok)"
+      />
+
+      <div class="viewport-inner">
+        <Transition name="swap" mode="out-in">
+          <a
+            v-if="variant === 'bolder'"
+            :key="scene"
+            class="text-link scene-proof"
+            :href="current.proofHref"
           >
-        </h1>
-        <p v-if="locale === 'zh'" class="hero-role">
-          游戏开发、高性能 <em>C++ 系统</em>、<em>图形学</em>、<em>物理仿真</em>。
-        </p>
-        <p v-else class="hero-role">
-          Software engineer building high-performance <em>C++ systems</em>, <em>tools</em> &amp;
-          <em>simulation</em>.
-        </p>
-        <ul class="hero-facts">
-          <li v-for="fact in facts" :key="fact.label">
-            <span>{{ t(fact.label) }}</span
-            >{{ t(fact.text) }}
-          </li>
-        </ul>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#/engine"
-            >{{ t('Selected work') }} <span aria-hidden="true">→</span></a
+            {{ t(current.proof) }} <span aria-hidden="true">→</span>
+          </a>
+        </Transition>
+        <div class="stage-copy" :class="{ 'is-splat': splatTitle }">
+          <h1 class="hero-title">{{ t(site.name) }}</h1>
+          <p v-if="locale === 'zh'" v-blur-words="80" class="hero-role">
+            图形与游戏开发：<em>渲染</em>、<em>物理仿真</em>、高性能 <em>C++ 引擎系统</em>。
+          </p>
+          <p v-else v-blur-words="80" class="hero-role">
+            Graphics engineer building <em>rendering</em>, <em>simulation</em>{{ ' ' }} &amp;
+            <span class="nowrap">real-time</span> <em>C++ engine systems</em>.
+          </p>
+          <dl class="hero-facts">
+            <div v-for="fact in facts" :key="fact.label">
+              <dt>{{ t(fact.label) }}</dt>
+              <dd>{{ t(fact.text) }}</dd>
+            </div>
+          </dl>
+          <div class="hero-actions">
+            <button type="button" class="button button-primary" @click="toFlagship">
+              {{ t('Explore flagship work') }} <span aria-hidden="true">→</span>
+            </button>
+            <a class="button" :href="email">{{ t('Get in touch') }}</a>
+            <Transition name="swap" mode="out-in">
+              <p v-if="variant !== 'bolder'" :key="scene" class="hero-hint">
+                {{ t(current.hint) }}
+              </p>
+            </Transition>
+          </div>
+        </div>
+
+        <div class="dock" data-no-site>
+          <div
+            ref="segmented"
+            class="segmented"
+            role="radiogroup"
+            :aria-label="t('Viewport scene')"
           >
-          <a class="button" href="mailto:sheyfff@gmail.com">{{ t('Get in touch') }}</a>
+            <span class="segmented-thumb" aria-hidden="true" :style="thumbStyle"></span>
+            <button
+              v-for="item in scenes"
+              :key="item.id"
+              type="button"
+              role="radio"
+              :aria-checked="scene === item.id"
+              @click="scene = item.id"
+            >
+              {{ t(item.label) }}
+            </button>
+          </div>
+          <button type="button" class="dock-reset" @click="resetScene">
+            <Transition name="swap" mode="out-in">
+              <span :key="scene">{{ t(current.reset) }}</span>
+            </Transition>
+          </button>
+          <Transition name="swap" mode="out-in">
+            <p v-if="variant === 'bolder'" :key="scene" class="hero-hint dock-hint">
+              {{ t(current.hint) }}
+            </p>
+          </Transition>
         </div>
       </div>
-      <p class="hero-hint" data-no-site>
-        <span class="hint-desktop">{{
-          t('Move to disturb the field · click to add a site.')
-        }}</span>
-        {{ t('Voronoi partitions also ran') }}
-        <a href="#/engine/project-mo">{{ t('land ownership in Mandate Order →') }}</a>
-      </p>
     </header>
 
-    <section class="entry-section" aria-labelledby="focus-heading">
-      <h2 id="focus-heading" class="entry-label">{{ t('What I do') }}</h2>
-      <ol class="focus-list">
-        <li v-for="(module, index) in skillModules" :key="module.id" v-reveal="index * 60">
-          <a class="focus-row" :href="`#/${module.id}`">
-            <span class="focus-num">{{ String(index + 1).padStart(2, '0') }}</span>
-            <span class="focus-title">{{ t(module.title) }}</span>
-            <span class="focus-claim">{{ t(module.claim) }}</span>
-            <span class="focus-arrow" aria-hidden="true">→</span>
-          </a>
-        </li>
-      </ol>
-    </section>
-
-    <section class="entry-section about" aria-labelledby="about-heading">
-      <h2 id="about-heading" class="entry-label">{{ t('About') }}</h2>
-      <div class="about-copy prose">
-        <!-- Authored HTML constants in src/data/site.ts; no external input is rendered. -->
-        <p
-          v-for="(paragraph, index) in site.bio"
-          :key="index"
-          v-reveal="index * 40"
-          v-html="t(paragraph)"
-        />
+    <section id="flagship" class="chapter flagship" aria-labelledby="flagship-heading">
+      <div class="flagship-head">
+        <p class="meta-line">{{ t('Digital Sky · Steam Early Access · Aug 2026') }}</p>
+        <h2 id="flagship-heading" class="display-title">Mandate Order</h2>
+        <p class="flagship-text">
+          {{
+            t(
+              'A Warring States war city-builder with real-time battles of thousands of soldiers. I built production C++ systems for it in Unreal Engine 5: threat-aware routing, spatial grouping, command relay, Voronoi land plots, the battle frontline, the skill system, and the input and UI layers.',
+            )
+          }}
+        </p>
       </div>
-    </section>
-
-    <section class="entry-section" aria-labelledby="numbers-heading">
-      <h2 id="numbers-heading" class="entry-label">{{ t('In numbers') }}</h2>
-      <StatStrip v-reveal />
-    </section>
-
-    <section class="entry-section" aria-labelledby="work-heading">
-      <h2 id="work-heading" class="entry-label">{{ t('Selected work') }}</h2>
-      <WorkIndex />
-    </section>
-
-    <section class="entry-section shipped" aria-labelledby="shipped-heading">
-      <h2 id="shipped-heading" class="entry-label">{{ t('Shipped') }}</h2>
-      <div class="shipped-grid">
+      <div class="flagship-grid">
         <ScreenshotCarousel
           :slides="mandateOrderScreenshots"
           label="Mandate Order featured screenshots"
           class="shipped-carousel"
         />
-        <div class="shipped-copy">
-          <p class="mono-label">{{ t('Digital Sky · Steam Early Access · Aug 2026') }}</p>
-          <h3>Mandate Order</h3>
-          <p>
-            {{
-              t(
-                'A Warring States war city-builder with real-time battles of thousands of soldiers. I built production C++ systems for it in Unreal Engine 5: threat-aware routing, spatial grouping, command relay, Voronoi land plots, the battle frontline, the skill system, and the input and UI layers.',
-              )
-            }}
-          </p>
-          <a class="button" href="#/engine/project-mo"
+        <aside class="systems">
+          <h3 class="systems-title">{{ t('Systems I owned') }}</h3>
+          <ul>
+            <li v-for="title in systems" :key="title">{{ t(title) }}</li>
+          </ul>
+          <a class="text-link" href="#/engine/project-mo"
             >{{ t('Inside the systems') }} <span aria-hidden="true">→</span></a
+          >
+        </aside>
+      </div>
+      <StatStrip />
+    </section>
+
+    <section class="chapter" aria-labelledby="work-heading">
+      <h2 id="work-heading" class="chapter-title">{{ t('Selected work') }}</h2>
+      <WorkIndex />
+    </section>
+
+    <section class="chapter closing" aria-labelledby="about-heading">
+      <div class="closing-grid">
+        <h2 id="about-heading" class="chapter-title">{{ t('About') }}</h2>
+        <div class="about-copy prose">
+          <!-- Authored HTML constants in src/data/site.ts; no external input is rendered. -->
+          <p v-for="(paragraph, index) in site.bio" :key="index" v-html="t(paragraph)" />
+          <a class="text-link" href="#/about"
+            >{{ t('Experience, education and awards') }} <span aria-hidden="true">→</span></a
           >
         </div>
       </div>
     </section>
-
-    <section class="entry-section" aria-labelledby="latest-heading">
-      <div class="entry-label-row">
-        <h2 id="latest-heading" class="entry-label">{{ t('Latest') }}</h2>
-        <a class="entry-more" href="#/about/news">{{ t('All updates →') }}</a>
-      </div>
-      <ol class="latest">
-        <li v-for="item in latest" :key="item.date + item.text" v-reveal>
-          <time>{{ item.date }}</time>
-          <p>{{ item.text }}</p>
-        </li>
-      </ol>
-    </section>
   </div>
 </template>
+
 <script setup lang="ts">
-import { site } from '@/data/site'
-import { news } from '@/data/news'
-import { skillModules } from '@/data/modules'
-import { locale, localize, t } from '@/i18n'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
+import { navLinks, site } from '@/data/site'
+import { projectGroups } from '@/data/projects'
+import { locale, t } from '@/i18n'
+import { telemetry, type SceneId } from '@/viewport'
 import { mandateOrderScreenshots } from '@/data/mandateOrderScreenshots'
 import ScreenshotCarousel from './ScreenshotCarousel.vue'
 import StatStrip from './StatStrip.vue'
 import WorkIndex from './WorkIndex.vue'
 import VoronoiField from './demos/VoronoiField.vue'
-import { computed } from 'vue'
+import SplatTitle from './demos/SplatTitle.vue'
+
+// Scene chunks load on demand; a failed chunk leaves the viewport empty, not broken.
+const JelloPlayground = defineAsyncComponent({
+  loader: () => import('./demos/JelloPlayground.vue'),
+  onError: (_error, _retry, fail) => fail(),
+})
+const SplatScene = defineAsyncComponent({
+  loader: () => import('./demos/SplatScene.vue'),
+  onError: (_error, _retry, fail) => fail(),
+})
+
+/**
+ * Hero variants under review, picked with ?hero=bolder or ?hero=overdrive.
+ * Without the parameter the page shows the current hero.
+ */
+type HeroVariant = 'current' | 'bolder' | 'overdrive'
+const requested =
+  typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('hero')
+const variant: HeroVariant =
+  requested === 'bolder' || requested === 'overdrive' ? requested : 'current'
+const splatTitle = ref(false)
+
+const scenes: {
+  id: SceneId
+  label: string
+  reset: string
+  hint: string
+  proof: string
+  proofHref: string
+}[] = [
+  {
+    id: 'voronoi',
+    label: 'Voronoi field',
+    reset: 'Reset field',
+    hint: 'Move the pointer to push the cells; click or tap to add a site.',
+    proof: 'Voronoi land partitioning, shipped in Mandate Order',
+    proofHref: '#/engine/project-mo',
+  },
+  {
+    id: 'soft',
+    label: 'Soft body 2D',
+    reset: 'Drop again',
+    hint: 'Grab a jello and throw it; click empty space to drop another.',
+    proof: 'Mass-spring soft bodies, from my jello simulation',
+    proofHref: '#/graphics/jello-simulation',
+  },
+  {
+    id: 'splat',
+    label: 'Gaussian splats',
+    reset: 'Reset camera',
+    hint: 'Drag to orbit the splat cloud.',
+    proof: 'Gaussian splatting, the subject of my CesiumJS work',
+    proofHref: '#/graphics/cesium-stochastic-splats',
+  },
+]
 
 const facts = [
-  { label: 'Now', text: 'Research · UCLA AIVC Lab' },
-  { label: 'Study', text: 'M.S. CS · USC, May 2027' },
+  { label: 'Now', text: 'fAIshion.ai · UCLA AIVC Lab' },
+  { label: 'Study', text: 'M.S. CS · USC, Dec 2027' },
   { label: 'Algorithms', text: 'ICPC silver medalist' },
-  { label: 'Open to', text: '2027 full-time SDE roles' },
+  { label: 'Open to', text: '2027 internships · graphics & engine' },
 ]
-const latest = computed(() => localize(news.slice(0, 3)))
+const email = navLinks.find((link) => link.icon === 'mail')?.href ?? ''
+
+const scene = ref<SceneId>('voronoi')
+
+/** A single thumb slides under the selected scene instead of each button repainting. */
+const segmented = ref<HTMLElement | null>(null)
+const thumbStyle = ref<Record<string, string>>({ opacity: '0' })
+function placeThumb() {
+  const box = segmented.value
+  const active = box?.querySelector<HTMLElement>('[aria-checked="true"]')
+  if (!box || !active) return
+  thumbStyle.value = {
+    width: `${active.offsetWidth}px`,
+    height: `${active.offsetHeight}px`,
+    transform: `translate(${active.offsetLeft}px, ${active.offsetTop}px)`,
+  }
+}
+const current = computed(() => scenes.find((item) => item.id === scene.value)!)
+const sceneRef = ref<{ reset?: () => void; drop?: () => void } | null>(null)
+const viewport = ref<HTMLElement | null>(null)
+
+/** Every Mandate Order system, across the role pages that each show a subset. */
+const systems = [
+  ...new Set(
+    projectGroups
+      .flatMap((group) => group.projects)
+      .filter((project) => project.id === 'project-mo')
+      .flatMap((project) => project.modules ?? [])
+      .map((module) => module.title),
+  ),
+]
+
+function resetScene() {
+  sceneRef.value?.reset?.()
+  sceneRef.value?.drop?.()
+}
+
+function toFlagship() {
+  const target = document.getElementById('flagship')
+  if (!target) return
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' })
+}
+
+watch(scene, (id) => (telemetry.scene = id), { immediate: true })
+watch([scene, locale], () => nextTick(placeThumb))
+
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  placeThumb()
+  document.fonts?.ready.then(placeThumb)
+  window.addEventListener('resize', placeThumb)
+  if (!viewport.value) return
+  observer = new IntersectionObserver(([entry]) => {
+    telemetry.live = entry?.isIntersecting ?? false
+  })
+  observer.observe(viewport.value)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', placeThumb)
+  observer?.disconnect()
+  telemetry.live = false
+})
 </script>

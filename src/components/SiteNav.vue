@@ -1,21 +1,32 @@
 <template>
-  <header class="topbar">
+  <header class="topbar" :class="{ flush }">
     <div class="topbar-inner">
-      <a href="#/" class="brand" :aria-label="`${t(site.name)} — ${t('back to introduction')}`">
-        <img class="brand-portrait" :src="assetUrl(site.photo.src)" alt="" width="28" height="28" />
-        <span class="brand-name">{{ t(site.name) }}</span>
-      </a>
+      <div class="brand-block">
+        <a href="#/" class="brand" :aria-label="`${t(site.name)} — ${t('back to introduction')}`">
+          <img
+            class="brand-portrait"
+            :src="assetUrl(site.photo.src)"
+            alt=""
+            width="28"
+            height="28"
+          />
+          <span class="brand-name">{{ t(site.name) }}</span>
+        </a>
+        <span v-if="active === 'top' && telemetry.live" class="nav-telemetry" aria-hidden="true"
+          ><span class="fps">{{ telemetry.fps }} fps</span> · {{ t(sceneNames[telemetry.scene]) }} ·
+          {{ telemetry.detail }}</span
+        >
+      </div>
       <nav ref="nav" class="section-nav" :aria-label="t('Main navigation')">
         <a
-          v-for="(section, index) in sections"
+          v-for="(section, index) in navSections"
           :key="section.id"
           :ref="(el) => (links[index] = el as HTMLElement | null)"
           :href="sectionHref(section.id)"
           :class="{ active: active === section.id }"
           :aria-current="active === section.id ? 'page' : undefined"
         >
-          <span class="nav-number" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span
-          >{{ t(section.nav) }}
+          {{ t(section.nav) }}
         </a>
         <span class="nav-indicator" :style="indicator" aria-hidden="true"></span>
       </nav>
@@ -43,7 +54,6 @@
             <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4" />
             <path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.4" />
           </svg>
-          <span class="search-label">{{ t('Jump to') }}</span>
           <kbd>{{ shortcut }}</kbd>
         </button>
         <button
@@ -67,19 +77,22 @@
         </button>
       </div>
     </div>
-    <span class="scroll-progress" aria-hidden="true"></span>
   </header>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { assetUrl } from '@/assetUrl'
 import { site, sections } from '@/data/site'
 import { sectionHref, type SectionId } from '@/navigation'
 import { useTheme } from '@/theme'
 import { locale, t, toggleLocale } from '@/i18n'
+import { telemetry } from '@/viewport'
 
 const props = defineProps<{ active: SectionId }>()
+/** Entry stays in the bar as an explicit way home, alongside the brand. */
+const navSections = sections
+const sceneNames = { voronoi: 'voronoi', soft: 'soft body', splat: 'gaussian splat' } as const
 defineEmits<{ 'open-palette': [] }>()
 
 const { theme, toggle } = useTheme()
@@ -87,16 +100,26 @@ const nav = ref<HTMLElement | null>(null)
 const links = ref<(HTMLElement | null)[]>([])
 const indicator = ref<Record<string, string>>({ opacity: '0' })
 const shortcut = ref('Ctrl K')
+/** Flush with the live viewport until the page scrolls past it. */
+const scrolled = ref(false)
+const flush = computed(() => props.active === 'top' && !scrolled.value)
+const onScroll = () => {
+  const header = document.querySelector('.topbar')?.clientHeight ?? 64
+  scrolled.value = window.scrollY > window.innerHeight - header - 8
+}
 
 /** A single underline slides between links instead of each link owning one. */
 function placeIndicator() {
-  const index = sections.findIndex((section) => section.id === props.active)
+  const index = navSections.findIndex((section) => section.id === props.active)
   const link = links.value[index]
-  if (!link) return
+  if (!link) {
+    indicator.value = { opacity: '0' }
+    return
+  }
+  const pad = Number.parseFloat(getComputedStyle(link).paddingLeft) || 0
   indicator.value = {
     opacity: '1',
-    transform: `translateX(${link.offsetLeft}px)`,
-    width: `${link.offsetWidth}px`,
+    transform: `translateX(${link.offsetLeft + pad}px) scaleX(${Math.max(link.offsetWidth - 2 * pad, 1)})`,
   }
   link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
 }
@@ -113,10 +136,15 @@ watch(
 )
 onMounted(() => {
   if (/Mac|iPhone|iPad/.test(navigator.platform)) shortcut.value = '⌘K'
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
   resizeObserver = new ResizeObserver(placeIndicator)
   if (nav.value) resizeObserver.observe(nav.value)
   void document.fonts?.ready.then(placeIndicator)
   placeIndicator()
 })
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  window.removeEventListener('scroll', onScroll)
+})
 </script>

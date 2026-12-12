@@ -1,18 +1,16 @@
 <template>
   <div ref="host" class="voronoi-field" :class="{ ready, fallback }">
     <canvas ref="canvas" aria-hidden="true"></canvas>
-    <div class="field-hud" aria-hidden="true">
-      <span>VORONOI · WEBGL2</span>
-      <span>{{ count }} SITES</span>
-      <span>{{ fps }} FPS</span>
-      <span>RES {{ scaleLabel }}×</span>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { readColor } from '@/theme'
+import { fpsMeter, telemetry } from '@/viewport'
+import { t } from '@/i18n'
+
+const meter = fpsMeter()
 
 /*
  * A live Voronoi partition drawn per pixel in a fragment shader. Sites drift
@@ -30,9 +28,11 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const ready = ref(false)
 const fallback = ref(false)
 const count = ref(0)
-const fps = ref(60)
 const scale = ref(1)
-const scaleLabel = computed(() => scale.value.toFixed(2))
+// Telemetry for the top bar: site count in the reader's language.
+watchEffect(() => {
+  telemetry.detail = `${count.value} ${t('sites')}`
+})
 
 const VERT = `#version 300 es
 in vec2 aPos;
@@ -52,6 +52,8 @@ uniform vec3 uBg;
 uniform vec3 uInk;
 uniform vec3 uLine;
 uniform vec3 uAccent;
+uniform vec2 uLineAlpha;
+uniform vec3 uClick;
 out vec4 outColor;
 
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -85,24 +87,41 @@ void main() {
   float focus = uMouseOn * exp(-md * md / (2.0 * radius * radius));
 
   float h = hash(float(nearest) + 1.0);
-  vec3 col = mix(uBg, uInk, 0.012 + 0.03 * h);
-  if (nearest == uMouseCell) col = mix(col, uAccent, 0.07 * uMouseOn);
+  vec3 col = mix(uBg, uInk, 0.008 + 0.02 * h);
+  // The cell under the pointer lights up in the signal colour.
+  float hot = nearest == uMouseCell ? uMouseOn : 0.0;
+  col = mix(col, uAccent, 0.1 * hot);
 
-  float w = (0.55 + 0.9 * focus) * uPx;
+  // Cell boundaries: a quiet ink line, signal-coloured around the pointer's cell.
+  float lift = max(hot, focus * 0.35);
+  float w = (0.7 + 0.9 * lift) * uPx;
   float line = 1.0 - smoothstep(w - 0.5, w + 0.8, edge);
-  col = mix(col, mix(uLine, uAccent, focus), line);
+  col = mix(col, mix(uLine, uAccent, lift), line * mix(uLineAlpha.x, uLineAlpha.y, lift));
+
+  // Click feedback: a ring expanding from the new site.
+  if (uClick.z < 1.2) {
+    float age = uClick.z / 1.2;
+    float cr = length(p - uClick.xy);
+    float ringR = age * 260.0 * uPx;
+    float ringW = 1.5 * uPx;
+    float ringA = (1.0 - smoothstep(ringW, ringW + 1.2 * uPx, abs(cr - ringR))) * (1.0 - age);
+    col = mix(col, uAccent, ringA * 0.7);
+  }
 
   float sd = sqrt(d1);
   float r = sd / (16.0 * uPx);
   float toInt = 0.5 - abs(fract(r) - 0.5);
-  float ring = (1.0 - smoothstep(0.0, fwidth(r) * 1.3, toInt)) * focus * 0.38;
+  float ring = (1.0 - smoothstep(0.0, fwidth(r) * 1.3, toInt)) * focus * hot * 0.22;
   col = mix(col, uAccent, ring);
 
-  float site = 1.0 - smoothstep(1.3 * uPx, 2.3 * uPx, sd);
-  col = mix(col, mix(uInk, uAccent, focus), site * 0.9);
+  // Site nodes: a solid core with a soft halo so they read in both themes.
+  float site = 1.0 - smoothstep(1.8 * uPx, 2.8 * uPx, sd);
+  float halo = (1.0 - smoothstep(2.8 * uPx, 9.0 * uPx, sd)) * 0.16;
+  col = mix(col, uAccent, halo * (0.3 + focus));
+  col = mix(col, mix(uInk, uAccent, hot), site * 0.85);
 
-  float fade = smoothstep(0.5, 1.0, p.y / uRes.y);
-  col = mix(col, uBg, fade * 0.92);
+  float fade = smoothstep(0.72, 1.0, p.y / uRes.y);
+  col = mix(col, uBg, fade * 0.55);
 
   col += (hash(dot(p, vec2(12.9898, 78.233)) + fract(uTime)) - 0.5) * 0.022;
   outColor = vec4(col, 1.0);
@@ -128,6 +147,8 @@ let visible = true
 let reducedMotion = false
 const mouse = { x: -1e4, y: -1e4, on: 0, target: 0 }
 const sitePositions = new Float32Array(MAX_SITES * 2)
+let lineAlpha: [number, number] = [0.22, 0.52]
+const click = { x: -1e4, y: -1e4, t: -1e4 }
 let colors = {
   bg: [1, 1, 1] as number[],
   ink: [0, 0, 0] as number[],
@@ -182,6 +203,8 @@ function initGl(): boolean {
     'uInk',
     'uLine',
     'uAccent',
+    'uLineAlpha',
+    'uClick',
   ]) {
     uniforms[name] = gl.getUniformLocation(program, name)
   }
@@ -195,6 +218,10 @@ function readTheme() {
     line: readColor('--gl-line'),
     accent: readColor('--gl-accent'),
   }
+  const style = getComputedStyle(document.documentElement)
+  const alpha = (name: string, fallback: number) =>
+    Number.parseFloat(style.getPropertyValue(name)) || fallback
+  lineAlpha = [alpha('--gl-line-alpha', 0.22), alpha('--gl-line-alpha-hover', 0.52)]
   if (!running) draw(performance.now())
 }
 
@@ -230,6 +257,9 @@ function addSite(x: number, y: number) {
       s.vy += (dy / d) * push
     }
   }
+  click.x = x
+  click.y = y
+  click.t = performance.now()
   const site = { x, y, vx: 0, vy: 0 }
   if (sites.length < MAX_SITES) sites.push(site)
   else {
@@ -321,6 +351,8 @@ function draw(t: number) {
   gl.uniform3fv(uniforms.uInk!, colors.ink)
   gl.uniform3fv(uniforms.uLine!, colors.line)
   gl.uniform3fv(uniforms.uAccent!, colors.accent)
+  gl.uniform2f(uniforms.uLineAlpha!, lineAlpha[0], lineAlpha[1])
+  gl.uniform3f(uniforms.uClick!, click.x * px, click.y * px, (t - click.t) / 1000)
   gl.drawArrays(gl.TRIANGLES, 0, 3)
 }
 
@@ -341,7 +373,8 @@ function resize() {
       s.x *= width / oldW
       s.y *= height / oldH
     }
-  if (!running) draw(performance.now())
+  // Resizing clears the drawing buffer; redraw now so a frame is never shown blank.
+  draw(performance.now())
 }
 
 // Frame loop with adaptive resolution.
@@ -353,12 +386,12 @@ function frame(t: number) {
   const dt = Math.min((t - (last || t)) / 1000, 1 / 20)
   if (last) frameTimes.push(t - last)
   last = t
+  meter(t)
   mouse.on += (mouse.target - mouse.on) * Math.min(1, dt * 6)
   step(t, dt)
   draw(t)
   if (t - lastAdapt > 1000 && frameTimes.length > 10) {
     const avg = frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length
-    fps.value = Math.round(1000 / avg)
     const old = scale.value
     if (avg > 21 && scale.value > 0.5) scale.value = Math.max(0.5, scale.value - 0.15)
     else if (avg < 14 && scale.value < 1) scale.value = Math.min(1, scale.value + 0.1)
@@ -414,6 +447,13 @@ function onMotionChange() {
   reducedMotion = motionQuery?.matches ?? false
   updateRunning()
 }
+
+/** Scatter a fresh set of sites. */
+function reset() {
+  seed(width < 700 ? 22 : 40)
+  draw(performance.now())
+}
+defineExpose({ reset })
 
 onMounted(() => {
   if (!canvas.value || !host.value) return
@@ -475,7 +515,7 @@ canvas {
   width: 100%;
   height: 100%;
   opacity: 0;
-  transition: opacity 1.2s ease;
+  transition: opacity 240ms var(--ease-out);
 }
 .ready canvas {
   opacity: 1;
@@ -484,31 +524,6 @@ canvas {
   display: none;
 }
 .fallback {
-  background-image:
-    linear-gradient(var(--rule) 1px, transparent 1px),
-    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: linear-gradient(to bottom, #000 30%, transparent 95%);
-}
-.field-hud {
-  position: absolute;
-  right: var(--gutter);
-  top: calc(var(--header-h) + 20px);
-  display: flex;
-  gap: 18px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--text-faint);
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-}
-.fallback .field-hud {
-  display: none;
-}
-@media (max-width: 760px) {
-  .field-hud {
-    display: none;
-  }
+  background: var(--bg);
 }
 </style>

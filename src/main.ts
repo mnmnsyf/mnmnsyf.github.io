@@ -3,6 +3,7 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import { reveal } from './directives/reveal'
+import { blurWords } from './directives/blurWords'
 import { initLocale } from './i18n'
 
 // After a redeploy, a cached page can request chunks that no longer exist.
@@ -19,5 +20,15 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload()
 })
 
+/** 1% of the layout width without the scrollbar, for full-bleed sections. */
+function measureViewport() {
+  document.documentElement.style.setProperty(
+    '--vw',
+    `${document.documentElement.clientWidth / 100}px`,
+  )
+}
+measureViewport()
+window.addEventListener('resize', measureViewport)
+
 initLocale()
-createApp(App).directive('reveal', reveal).mount('#app')
+createApp(App).directive('reveal', reveal).directive('blur-words', blurWords).mount('#app')

@@ -25,7 +25,9 @@
           spellcheck="false"
           autocomplete="off"
         />
-        <kbd>Esc</kbd>
+        <button type="button" class="palette-esc" :aria-label="t('Close')" @click="close">
+          Esc
+        </button>
       </div>
       <ul id="palette-results" ref="list" class="palette-results" role="listbox">
         <template v-for="(item, index) in results" :key="item.key">
@@ -103,11 +105,11 @@ const uniqueProjects = [
 ]
 
 const commands = computed<Command[]>(() => [
-  ...sections.map((section, index) => ({
+  ...sections.map((section) => ({
     key: `section-${section.id}`,
     group: 'Sections',
     title: t(section.label),
-    meta: String(index + 1).padStart(2, '0'),
+    meta: '',
     run: () => go(sectionHref(section.id)),
   })),
   ...uniqueProjects.map((project) => ({
@@ -246,13 +248,22 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+/** Escape closes the palette wherever focus is, even outside the dialog. */
+function onWindowKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  event.preventDefault()
+  close()
+}
+
 let previousFocus: Element | null = null
 onMounted(() => {
+  window.addEventListener('keydown', onWindowKey)
   previousFocus = document.activeElement
   document.documentElement.style.overflow = 'hidden'
   input.value?.focus()
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onWindowKey)
   document.documentElement.style.overflow = ''
   if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true })
 })
@@ -267,23 +278,25 @@ onBeforeUnmount(() => {
   justify-items: center;
   align-items: start;
   padding: 14vh 16px 16px;
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  backdrop-filter: blur(6px);
-  animation: fade 0.18s ease;
+  /* A dark scrim in both themes so page headlines never read through the panel. */
+  background: var(--scrim);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: fade var(--dur) var(--ease-out);
 }
 .palette {
-  width: min(620px, 100%);
+  width: min(640px, 100%);
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg-raised);
+  background: var(--palette-bg);
   border: 1px solid var(--rule-strong);
   border-radius: 14px;
   box-shadow:
     0 30px 80px -20px #0000004d,
     0 0 0 1px #ffffff08 inset;
   overflow: hidden;
-  animation: rise 0.24s var(--ease-out);
+  animation: rise var(--dur-slow) var(--ease-out);
 }
 @keyframes fade {
   from {
@@ -317,7 +330,22 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--text-body);
+}
+.palette-esc {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.palette-esc:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 .palette-search input::placeholder {
   color: var(--text-faint);
@@ -329,10 +357,8 @@ onBeforeUnmount(() => {
 }
 .palette-group {
   padding: 10px 10px 4px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--text-faint);
 }
 .palette-item {
@@ -343,15 +369,14 @@ onBeforeUnmount(() => {
   padding: 9px 10px;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .palette-item.active {
   background: var(--bg-inset);
 }
+/* Long project titles wrap instead of being cut off. */
 .palette-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
 }
 .palette-title mark {
   background: none;
@@ -359,10 +384,10 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .palette-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   color: var(--text-faint);
-  max-width: 220px;
+  max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -377,14 +402,14 @@ onBeforeUnmount(() => {
 .palette-empty {
   padding: 24px 12px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .palette-foot {
   display: flex;
   gap: 18px;
   padding: 9px 16px;
   border-top: 1px solid var(--rule);
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--text-faint);
 }
 .palette-foot span {
@@ -394,8 +419,8 @@ onBeforeUnmount(() => {
 }
 .palette-foot span:last-child {
   margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
 }
 @media (max-width: 560px) {
   .palette-meta {
