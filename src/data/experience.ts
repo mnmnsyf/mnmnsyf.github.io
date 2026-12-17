@@ -28,7 +28,7 @@ export const experience: Experience[] = [
       href: 'https://www.math.ucla.edu/~cffjiang/index.html',
     },
     bullets: [
-      'Co-first author of ArticulateArena: A Metric for Articulated Kinematics, available on arXiv.',
+      'Co-first author of ArticulateArena: A Metric for Articulated Kinematics, accepted at ICLR 2027 (arXiv:2609.33931).',
       'Contributed to representation-invariant joint-motion metrics and standardized evaluation protocols for articulated objects.',
       'Built and ran multi-model experiments covering model execution, quality assessment, and comparative analysis.',
     ],

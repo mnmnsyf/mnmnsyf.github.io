@@ -52,8 +52,8 @@ export const zh: Record<string, string> = {
     '我做图形与游戏开发，关注渲染、物理仿真和底层的实时 C++ 系统：从 CesiumJS 里的高斯泼溅、UE5 里的神经网络降噪，到已上线的策略游戏。',
   'At <a href="https://www.digisky.com/" target="_blank" rel="noopener">Chengdu Digital Sky</a> (intern to full-time, two-plus years) I owned eight production systems for <a href="https://www.digisky.com/product/mo" target="_blank" rel="noopener">Mandate Order</a>, now on Steam Early Access: pathfinding for 2,000+ agents, spatial indexing, a data-driven skill system, and the input and UI frameworks.':
     '我在<a href="https://www.digisky.com/" target="_blank" rel="noopener">成都数字天空</a>的两年多里（实习转正），负责 <a href="https://www.digisky.com/product/mo" target="_blank" rel="noopener">Mandate Order</a> 的八个线上系统，包括支撑 2,000+ 单位的寻路、空间索引、数据驱动的技能系统，以及输入和 UI 框架。游戏目前已在 Steam 开启抢先体验。',
-  '<strong>Seeking 2027 internships in graphics, rendering and simulation, and game engine programming.</strong> M.S. in Computer Science at <a href="https://www.usc.edu/" target="_blank" rel="noopener">USC</a>, Dec 2027 (current course: CSCI 566 Deep Learning). AI full-stack engineer at <a href="https://faishion.ai/" target="_blank" rel="noopener">fAIshion.ai</a>. ICPC medalist; research collaborator at UCLA\'s <a href="https://www.math.ucla.edu/aivc/" target="_blank" rel="noopener">AIVC Lab</a> and co-first author of <a href="#/research/articulatearena">ArticulateArena</a>. Recently: an <a href="#/engine/angle-graphics-sdk">ANGLE-based .NET graphics SDK</a> and <a href="#/graphics/path-tracing-denoising">Ray Repair</a>, neural denoising for path tracing in UE5 and PyTorch.':
-    '<strong>正在找 2027 年的实习，方向是图形渲染与仿真、游戏引擎开发。</strong>目前在 <a href="https://www.usc.edu/" target="_blank" rel="noopener">USC</a> 读计算机硕士，2027 年 12 月毕业（这学期在上 CSCI 566 深度学习）。目前在 <a href="https://faishion.ai/" target="_blank" rel="noopener">fAIshion.ai</a> 做 AI 全栈工程师。拿过 ICPC 奖牌；在 UCLA <a href="https://www.math.ucla.edu/aivc/" target="_blank" rel="noopener">AIVC 实验室</a>参与科研合作，是 <a href="#/research/articulatearena">ArticulateArena</a> 的共同一作。最近在做基于 ANGLE 的 <a href="#/engine/angle-graphics-sdk">.NET 图形 SDK</a>，以及 <a href="#/graphics/path-tracing-denoising">Ray Repair</a>：在 UE5 和 PyTorch 里做路径追踪的神经网络降噪。',
+  '<strong>Seeking 2027 internships in graphics, rendering and simulation, and game engine programming.</strong> M.S. in Computer Science at <a href="https://www.usc.edu/" target="_blank" rel="noopener">USC</a>, Dec 2027 (current course: CSCI 566 Deep Learning). AI full-stack engineer at <a href="https://faishion.ai/" target="_blank" rel="noopener">fAIshion.ai</a>. ICPC medalist; research collaborator at UCLA\'s <a href="https://www.math.ucla.edu/aivc/" target="_blank" rel="noopener">AIVC Lab</a> and co-first author of <a href="#/research/articulatearena">ArticulateArena</a> (accepted at ICLR 2027). Recently: an <a href="#/engine/angle-graphics-sdk">ANGLE-based .NET graphics SDK</a> and <a href="#/graphics/path-tracing-denoising">Ray Repair</a>, neural denoising for path tracing in UE5 and PyTorch.':
+    '<strong>正在找 2027 年的实习，方向是图形渲染与仿真、游戏引擎开发。</strong>目前在 <a href="https://www.usc.edu/" target="_blank" rel="noopener">USC</a> 读计算机硕士，2027 年 12 月毕业（这学期在上 CSCI 566 深度学习）。目前在 <a href="https://faishion.ai/" target="_blank" rel="noopener">fAIshion.ai</a> 做 AI 全栈工程师。拿过 ICPC 奖牌；在 UCLA <a href="https://www.math.ucla.edu/aivc/" target="_blank" rel="noopener">AIVC 实验室</a>参与科研合作，是 <a href="#/research/articulatearena">ArticulateArena</a>（ICLR 2027 录用）的共同一作。最近在做基于 ANGLE 的 <a href="#/engine/angle-graphics-sdk">.NET 图形 SDK</a>，以及 <a href="#/graphics/path-tracing-denoising">Ray Repair</a>：在 UE5 和 PyTorch 里做路径追踪的神经网络降噪。',
   'Graphics Engineer · Rendering, Simulation & C++ Engine Systems':
     '图形与游戏开发 · 渲染、仿真与 C++ 引擎系统',
 
@@ -222,7 +222,11 @@ export const zh: Record<string, string> = {
   'Jan – May 2026': '2026 年 1 月 – 5 月',
   'Nov – Dec 2025': '2025 年 11 月 – 12 月',
   'Spring 2026': '2026 年春季',
-  'arXiv preprint · Sep 2026': 'arXiv 预印本 · 2026 年 9 月',
+  'ICLR 2027 · Co-first author': 'ICLR 2027 · 共同一作',
+  'ICLR 2027 (Accepted) · arXiv Sep 2026': 'ICLR 2027（已录用）· arXiv 2026 年 9 月',
+  'Dec 2026': '2026 年 12 月',
+  'ArticulateArena: A Metric for Articulated Kinematics was accepted at ICLR 2027.':
+    'ArticulateArena: A Metric for Articulated Kinematics 已被 ICLR 2027 正式录用。',
   'Los Angeles, CA': '美国加州洛杉矶',
   'Chengdu, China': '中国成都',
 
@@ -322,8 +326,8 @@ export const zh: Record<string, string> = {
     '把 Gemini、Qwen-Image 和 DeepSeek 接成可互换的引擎，组成从搭配、出图、质检到修复的端到端管线，由一个 ChatOps agent 调度。',
   'ArticulateArena paper': 'ArticulateArena 论文',
   'Prof. Chenfanfu Jiang': '蒋陈凡夫教授',
-  'Co-first author of ArticulateArena: A Metric for Articulated Kinematics, available on arXiv.':
-    'ArticulateArena: A Metric for Articulated Kinematics 共同一作，论文已挂 arXiv。',
+  'Co-first author of ArticulateArena: A Metric for Articulated Kinematics, accepted at ICLR 2027 (arXiv:2609.33931).':
+    'ArticulateArena: A Metric for Articulated Kinematics 共同一作，已被 ICLR 2027 录用（arXiv:2609.33931）。',
   'Contributed to representation-invariant joint-motion metrics and standardized evaluation protocols for articulated objects.':
     '参与设计不依赖表示方式的关节运动度量，以及铰接物体的标准化评测流程。',
   'Built and ran multi-model experiments covering model execution, quality assessment, and comparative analysis.':
@@ -366,8 +370,8 @@ export const zh: Record<string, string> = {
   'The collaborative work introduces a representation-invariant metric for joint motion, extends it to kinematic trees, and evaluates reconstruction methods on a shared articulated-object suite.':
     '论文提出了一种不依赖表示方式的关节运动度量，并推广到运动学树，在统一的铰接物体数据集上评测了各类重建方法。',
   'Read paper': '阅读论文',
-  'Co-first author. arXiv preprint, September 27, 2026; submitted to ICLR. See the linked paper for the complete author list as published.':
-    '共同一作。arXiv 预印本，2026 年 9 月 27 日发布，已投 ICLR。完整作者名单以论文为准。',
+  'Co-first author. Accepted at ICLR 2027 (arXiv:2609.33931, September 27, 2026). See the linked paper for the complete author list as published.':
+    '共同一作。已被 ICLR 2027 录用（arXiv:2609.33931，2026 年 9 月 27 日发布）。完整作者名单以论文为准。',
   'Fixed, prismatic, revolute, continuous and helical joints with example articulated objects':
     '固定、平移、旋转、连续和螺旋五种关节及对应的铰接物体示例',
   'Five joint types covered by the metric. Figure from ArticulateArena.':
@@ -860,7 +864,7 @@ export const zh: Record<string, string> = {
   'Progression design': '成长设计',
   'DART-style deflection and commentary': '仿 DART 的偏转和解说',
   'Physics as scoring': '物理即计分',
-  'November 2026': '2026 年 11 月',
+  'December 2026': '2026 年 12 月',
 
   // Live viewport
   'Explore flagship work': '查看旗舰作品',

@@ -3,6 +3,14 @@ import type { NewsItem } from './types'
 /** Reverse-chronological. Keep the newest three or four meaningful; prune below that. */
 export const news: NewsItem[] = [
   {
+    date: 'Dec 2026',
+    text: 'ArticulateArena: A Metric for Articulated Kinematics was accepted at ICLR 2027.',
+    links: [
+      { label: 'Paper', href: 'https://arxiv.org/abs/2609.33931' },
+      { label: 'Project & demos', href: 'https://heyumeng.com/ArticulateArena-web/' },
+    ],
+  },
+  {
     date: 'Nov 2026',
     text: 'Contributed a progressive accumulation mode for stochastic Gaussian splat rendering to CesiumJS. It converges to near-sorted quality while the camera is still, and is now part of an open pull request toward CesiumJS main.',
     links: [{ label: 'Pull request', href: 'https://github.com/CesiumGS/cesium/pull/14047' }],

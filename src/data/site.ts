@@ -33,12 +33,12 @@ export const site = {
      CSCI 566 Deep Learning). AI full-stack engineer at
      <a href="https://faishion.ai/" target="_blank" rel="noopener">fAIshion.ai</a>. ICPC medalist; research collaborator at UCLA's
      <a href="https://www.math.ucla.edu/aivc/" target="_blank" rel="noopener">AIVC Lab</a> and co-first author of
-     <a href="#/research/articulatearena">ArticulateArena</a>. Recently: an
+     <a href="#/research/articulatearena">ArticulateArena</a> (accepted at ICLR 2027). Recently: an
      <a href="#/engine/angle-graphics-sdk">ANGLE-based .NET graphics SDK</a> and
      <a href="#/graphics/path-tracing-denoising">Ray Repair</a>, neural denoising for path tracing in UE5 and PyTorch.`,
   ],
 
-  lastUpdated: 'November 2026',
+  lastUpdated: 'December 2026',
 }
 
 export const navLinks: NavLink[] = [
@@ -54,7 +54,7 @@ export const navLinks: NavLink[] = [
 /** Direct routes to the strongest public evidence. */
 export const featuredWork = [
   {
-    label: 'Research · Co-first author',
+    label: 'ICLR 2027 · Co-first author',
     title: 'ArticulateArena',
     href: '#/research/articulatearena',
     image: '/articulatearena-category.png',
