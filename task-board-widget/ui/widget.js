@@ -398,7 +398,7 @@
     const e = window.TBFX.forDay(D.effects, todayS);
     if (!e) return;
     const off = !!store().fxOff;
-    // one touch: tap = play again. Right-click = effects off / on. Hover = a small card saying so.
+    // one touch: tap = play again. Right-click = effects off / on. No hover card.
     const b = el('span', 'fx-badge' + (off ? ' off' : ''), e.icon || '✦');
     b.onclick = ev => {
       ev.stopPropagation(); tipHide();
@@ -410,30 +410,11 @@
       if (!off) window.TBFX.stop();
       put('fxOff', !off);
     });
-    b.addEventListener('mouseenter', () => { clearTimeout(tipTimer); tipTimer = setTimeout(() => fxTip(b, e, off), 200); });
-    b.addEventListener('mouseleave', () => { clearTimeout(tipTimer); tipTimer = setTimeout(tipHide, 120); });
     card.appendChild(b);
     // plays once a day by itself (unless turned off)
     const seen = todayS + ':' + e.id;
     if (!off && store().fxSeen !== seen) { put('fxSeen', seen); setTimeout(() => window.TBFX.play(e), 700); }
   }
-  function fxTip(b, e, off) {
-    if (!b.isConnected) return;
-    tip.textContent = '';
-    const head = el('div', 'tip-h');
-    head.appendChild(el('span', 'tip-k k-note', off ? '特效已关' : '今日彩蛋'));
-    tip.appendChild(head);
-    tip.appendChild(el('div', 'tip-t', (e.icon ? e.icon + ' ' : '') + (e.message || '惊喜特效')));
-    tip.appendChild(el('div', 'tip-f', '点一下再放 · 右键' + (off ? '打开' : '关掉') + '特效'));
-    const zoom = parseFloat(document.documentElement.style.zoom) || 1;
-    const r = b.getBoundingClientRect(), vw = window.innerWidth / zoom;
-    tip.style.maxWidth = '240px'; tip.style.left = '0px'; tip.style.top = '0px';
-    const tb = tip.getBoundingClientRect();
-    tip.style.left = Math.max(8, Math.min(r.right - tb.width, vw - tb.width - 8)) + 'px';
-    tip.style.top = (r.bottom + 6) + 'px';
-    tip.classList.add('on');
-  }
-
   // ---- project tags: same name, same color ----
   function hue(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.codePointAt(0)) % 360; return h; }
   function abbr(s) {
