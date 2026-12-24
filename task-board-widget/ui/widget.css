@@ -45,7 +45,7 @@ a,.btn,.link{-webkit-app-region:no-drag;cursor:pointer}
 .hd h2{margin:0;font-size:15px;font-weight:700}
 .hd .c{color:var(--fg-3);font-size:12px}
 .list{display:flex;flex-direction:column;gap:2px}
-.it{display:grid;grid-template-columns:54px 16px 1fr auto;gap:9px;align-items:center;padding:5px 6px;margin:0 -6px;border-radius:9px;min-width:0}
+.it{display:grid;grid-template-columns:46px 16px 1fr auto;gap:9px;align-items:center;padding:5px 6px;margin:0 -6px;border-radius:9px;min-width:0}
 a.it{text-decoration:none;color:inherit}
 a.it:hover{background:var(--card-2)}
 .it .tm{font-size:12px;color:var(--fg-2);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
@@ -55,7 +55,7 @@ a.it:hover{background:var(--card-2)}
 .k-due .bar{background:var(--red)} .k-todo .bar{background:var(--blue)} .k-class .bar,.k-event .bar{background:var(--gray)}
 .k-done .bar{background:var(--green)} .k-note .bar,.k-range .bar{background:var(--purple)}
 .k-due .tt{font-weight:600}
-.more{color:var(--fg-3);font-size:12px;padding:4px 0 0 79px}
+.more{color:var(--fg-3);font-size:12px;padding:4px 0 0 71px}
 .more.link{-webkit-app-region:no-drag;cursor:pointer}.more.link:hover{color:var(--blue)}
 .none{color:var(--fg-3);font-size:13px;padding:4px 0}
 
@@ -162,3 +162,8 @@ html.clip .row .card{-webkit-app-region:drag}
 .tip-m{margin-top:3px;color:var(--fg-2);font-size:12px}
 .tip-n{margin-top:5px;color:var(--fg-2);font-size:12.5px;overflow-wrap:anywhere}
 .tip-f{margin-top:6px;padding-top:5px;border-top:1px solid var(--hair);color:var(--fg-3);font-size:11px}
+
+/* lists with no times: no empty time column */
+.list.notm > .it{grid-template-columns:16px 1fr auto}
+.more.notm{padding-left:25px}
+.it .tm:empty{visibility:hidden}

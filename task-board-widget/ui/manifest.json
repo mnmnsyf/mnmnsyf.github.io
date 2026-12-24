@@ -1,7 +1,7 @@
 {
-  "version": 11,
+  "version": 12,
   "minShell": 5,
-  "name": "v1.11.0",
-  "note": "鼠标停在一件事上能看全文；项目名变成彩色小标签；卡片更不透明",
+  "name": "v1.12.0",
+  "note": "没有时间的列表去掉左边空白",
   "files": ["widget.html", "widget.css", "widget.js", "quicknote.js", "board.html"]
 }

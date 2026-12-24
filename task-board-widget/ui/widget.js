@@ -274,7 +274,19 @@
     root.appendChild(st);
 
     if (keep) { const b = document.getElementById('qn'); if (b) { b.value = keep.v; b.dispatchEvent(new Event('input')); if (keep.f) b.focus(); } }
+    tidy();
     fit();
+  }
+  // A list where nothing has a time drops the empty time column, so rows start at the left edge.
+  function tidy() {
+    root.querySelectorAll('.list').forEach(l => {
+      const tms = [...l.querySelectorAll(':scope > .it > .tm')];
+      if (!tms.length || tms.some(t => t.textContent.trim())) return;
+      tms.forEach(t => t.remove());
+      l.classList.add('notm');
+      const nx = l.nextElementSibling;
+      if (nx && nx.classList.contains('more')) nx.classList.add('notm');
+    });
   }
 
   // every day / two-minute chores / quick notes, in one card
