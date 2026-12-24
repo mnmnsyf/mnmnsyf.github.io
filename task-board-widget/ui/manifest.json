@@ -1,7 +1,14 @@
 {
-  "version": 12,
+  "version": 13,
   "minShell": 5,
-  "name": "v1.12.0",
-  "note": "没有时间的列表去掉左边空白",
-  "files": ["widget.html", "widget.css", "widget.js", "quicknote.js", "board.html"]
+  "name": "v1.13.0",
+  "note": "惊喜特效：节日、流星雨、生日（日子写在任务数据里）",
+  "files": [
+    "widget.html",
+    "widget.css",
+    "widget.js",
+    "quicknote.js",
+    "fx.js",
+    "board.html"
+  ]
 }

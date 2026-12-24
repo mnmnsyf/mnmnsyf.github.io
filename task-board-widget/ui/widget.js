@@ -75,7 +75,7 @@
     document.documentElement.style.zoom = zoom;
     const keepBox = document.getElementById('qn');
     const keep = keepBox ? { v: keepBox.value, f: document.activeElement === keepBox } : null;
-    tipHide(); root.textContent = '';
+    tipHide(); if (fxPop) { fxPop.remove(); fxPop = null; } root.textContent = '';
     const D = s.data;
 
     if (!D) {
@@ -114,6 +114,7 @@
     dc.appendChild(el('div', 'wd', wd(today)));
     dc.appendChild(el('div', 'big', String(new Date(today).getUTCDate())));
     dc.appendChild(el('div', 'sub', (new Date(today).getUTCMonth() + 1) + '月'));
+    fxBadge(dc, D, todayS);
     const f = el('div', 'foot');
     const open = todays.filter(i => i.kind !== 'done' && !tk(i));
     const nowM = (() => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', hour12: false }).formatToParts(new Date()); const g = k => +(p.find(x => x.type === k) || {}).value || 0; return (g('hour') % 24) * 60 + g('minute'); })();
@@ -389,6 +390,40 @@
     tipOn(r, o, tag, words);
     if (o.del) { const x = el('span', 'x', '×'); x.title = '删掉'; x.onclick = e => { e.stopPropagation(); o.del(); }; r.appendChild(x); }
     return r;
+  }
+
+  // ---- surprise effects: what and when come from tasks.json "effects"; fx.js draws them ----
+  let fxPop = null;
+  function fxBadge(card, D, todayS) {
+    if (!window.TBFX) return;
+    const e = window.TBFX.forDay(D.effects, todayS);
+    if (!e) return;
+    const off = !!store().fxOff;
+    const b = el('span', 'fx-badge' + (off ? ' off' : ''), e.icon || '✦');
+    b.title = off ? '惊喜特效已关' : (e.message || '惊喜特效');
+    b.onclick = ev => { ev.stopPropagation(); fxMenu(b, e); };
+    card.appendChild(b);
+    // plays once a day by itself (unless turned off); the badge replays it
+    const seen = todayS + ':' + e.id;
+    if (!off && store().fxSeen !== seen) { put('fxSeen', seen); setTimeout(() => window.TBFX.play(e), 700); }
+  }
+  function fxMenu(anchor, e) {
+    if (fxPop) { fxPop.remove(); fxPop = null; return; }
+    const off = !!store().fxOff;
+    const m = el('div', 'fx-pop');
+    if (e.message) m.appendChild(el('div', 'fx-pop-t', (e.icon ? e.icon + ' ' : '') + e.message));
+    const again = el('div', 'fx-pop-b', '▶ 再放一次');
+    again.onclick = () => { close(); window.TBFX.play(e); };
+    const tog = el('div', 'fx-pop-b', off ? '打开惊喜特效' : '关掉惊喜特效');
+    tog.onclick = () => { close(); if (!off) window.TBFX.stop(); put('fxOff', !off); };
+    m.appendChild(again); m.appendChild(tog);
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect();
+    m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
+    m.style.top = (r.bottom + 6) + 'px';
+    fxPop = m;
+    function close() { if (fxPop) { fxPop.remove(); fxPop = null; } }
+    setTimeout(() => document.addEventListener('click', function h(ev) { if (!m.contains(ev.target)) { close(); document.removeEventListener('click', h); } }), 0);
   }
 
   // ---- project tags: same name, same color ----
