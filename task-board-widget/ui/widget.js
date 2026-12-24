@@ -75,7 +75,7 @@
     document.documentElement.style.zoom = zoom;
     const keepBox = document.getElementById('qn');
     const keep = keepBox ? { v: keepBox.value, f: document.activeElement === keepBox } : null;
-    root.textContent = '';
+    tipHide(); root.textContent = '';
     const D = s.data;
 
     if (!D) {
@@ -224,7 +224,7 @@
     dayRs.forEach(r => list.appendChild(row3({ tm: '', title: r.title, kind: 'range' })));
     const MAX = 7;
     const isDone = i => i.kind === 'done' || tk(i);
-    const dayRow = i => row3({ tm: shortTime(i.time), title: i.title, kind: i.kind, link: i.link, key: i.kind === 'done' ? null : 'i:' + i.id });
+    const dayRow = i => row3({ tm: shortTime(i.time), title: i.title, kind: i.kind, link: i.link, date: i.date, time: i.time, note: i.note, key: i.kind === 'done' ? null : 'i:' + i.id });
     const openDay = dayItems.filter(i => !isDone(i)), doneDay = dayItems.filter(isDone);
     openDay.slice(0, MAX).forEach(i => list.appendChild(dayRow(i)));
     if (openDay.length > MAX) {
@@ -244,7 +244,7 @@
       if (important.length) {
         wc.appendChild(el('div', 'sub2', first === monday(today) ? '这周的截止' : '这周截止'));
         const l2 = el('div', 'list');
-        important.forEach(i => l2.appendChild(row3({ tm: wd(parse(i.date)), title: i.title, kind: i.kind, link: i.link, key: 'i:' + i.id })));
+        important.forEach(i => l2.appendChild(row3({ tm: wd(parse(i.date)), title: i.title, kind: i.kind, link: i.link, date: i.date, time: i.time, note: i.note, key: 'i:' + i.id })));
         wc.appendChild(l2);
       }
     }
@@ -292,18 +292,27 @@
 
     // ticked rows fold into one line at the bottom of the card
     const finished = [];
-    const sect = (name, list) => {
+    const sect = (name, list, max, id) => {
       const rows = [];
       list.forEach(o => (isTicked(o.key) ? finished : rows).push(row3(o)));
       if (!rows.length) return;
       c.appendChild(el('div', 'sub2', name));
       const l = el('div', 'list');
-      rows.forEach(r => l.appendChild(r));
+      // a long list shows its first few rows; the rest folds into "还有 N 件"
+      const open = !!unfold[id], cut = max && rows.length > max + 1 && !open;
+      (cut ? rows.slice(0, max) : rows).forEach(r => l.appendChild(r));
       c.appendChild(l);
+      if (max && rows.length > max + 1) {
+        const f = el('div', 'fold compact' + (open ? ' open' : ''));
+        f.appendChild(el('span', 'chev', open ? '⌄' : '›'));
+        f.appendChild(el('span', null, open ? '收起' : '还有 ' + (rows.length - max) + ' 件'));
+        f.onclick = () => { unfold[id] = !open; render(last); };
+        c.appendChild(f);
+      }
     };
     sect('每天', daily.map(d => ({ title: d.title, kind: 'todo', link: d.link, key: 'd:' + todayS + ':' + d.id, compact: true })));
-    sect('两分钟小事', quick.map(q => ({ title: q.title, kind: 'note', link: q.link, key: 'q:' + q.id, compact: true })));
-    sect('随手记', loose.map(n => ({ title: n.text, kind: 'note', key: 'i:qn-' + n.id, compact: true, del: () => delNote(n.id) })));
+    sect('两分钟小事', quick.map(q => ({ title: q.title, kind: 'note', link: q.link, key: 'q:' + q.id, compact: true })), 4, 'quick');
+    sect('随手记', loose.map(n => ({ title: n.text, kind: 'note', key: 'i:qn-' + n.id, compact: true, del: () => delNote(n.id) })), 5, 'loose');
     foldDone(c, 'kg', finished, true);
 
     // input
@@ -357,17 +366,92 @@
       ck.onclick = e => { e.stopPropagation(); e.preventDefault(); toggle(o.key); };
       r.appendChild(ck);
     } else r.appendChild(el('span', done ? 'ck fixed' : 'bar'));
+    // "[Project] words": the project becomes a small colored tag so the words fit
+    const m = /^\s*[\[【]([^\]】]{1,30})[\]】]\s*(.+)$/.exec(o.title || '');
+    const tag = m ? m[1].trim() : '', words = m ? m[2] : (o.title || '');
     const t = linkish('span', 'tt', o.link);
-    t.textContent = o.title;
+    t.removeAttribute('title');
+    if (tag) t.appendChild(tagEl(tag, true));
+    t.appendChild(document.createTextNode(words));
     r.appendChild(t);
-    r.title = o.title;
+    tipOn(r, o, tag, words);
     if (o.del) { const x = el('span', 'x', '×'); x.title = '删掉'; x.onclick = e => { e.stopPropagation(); o.del(); }; r.appendChild(x); }
     return r;
   }
 
-  function fit() {
-    requestAnimationFrame(() => W.fit(Math.ceil(root.getBoundingClientRect().height)));
+  // ---- project tags: same name, same color ----
+  function hue(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.codePointAt(0)) % 360; return h; }
+  function abbr(s) {
+    if (s.length <= 6) return s;
+    const caps = s.match(/[A-Z0-9]/g);
+    if (caps && caps.length >= 2) return caps.join('').slice(0, 4);
+    return /[\u3400-\u9fff]/.test(s) ? s.slice(0, 4) : s.slice(0, 5);
   }
+  function tagEl(name, short) {
+    const g = el('span', 'tag', short ? abbr(name) : name);
+    g.style.setProperty('--h', hue(name));
+    return g;
+  }
+
+  // ---- hover card: the whole thing, readable, like an item tooltip in a game ----
+  const tip = el('div', 'tip'); tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  let tipTimer = null, tipFor = null;
+  function tipHide() { clearTimeout(tipTimer); tipFor = null; tip.classList.remove('on'); }
+  function tipOn(row, o, tag, words) {
+    row.addEventListener('mouseenter', () => {
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => tipShow(row, o, tag, words), tip.classList.contains('on') ? 60 : 260);
+    });
+    row.addEventListener('mouseleave', () => { clearTimeout(tipTimer); tipTimer = setTimeout(tipHide, 120); });
+  }
+  function tipShow(row, o, tag, words) {
+    if (!row.isConnected) return;
+    tipFor = row; tip.textContent = '';
+    const head = el('div', 'tip-h');
+    if (tag) head.appendChild(tagEl(tag, false));
+    const kl = o.kind === 'done' ? '已做完' : o.kind === 'range' ? '时间段' : (KIND[o.kind === 'class' ? 'event' : o.kind] || '');
+    if (kl) { const k = el('span', 'tip-k k-' + o.kind, kl); head.appendChild(k); }
+    if (head.children.length) tip.appendChild(head);
+    tip.appendChild(el('div', 'tip-t', words));
+    const when = [o.date ? wd(parse(o.date)) + ' ' + md(parse(o.date)) : '', o.time || ''].filter(Boolean).join(' · ');
+    if (when) tip.appendChild(el('div', 'tip-m', when));
+    if (o.note) tip.appendChild(el('div', 'tip-n', o.note));
+    const hints = [];
+    if (o.key) hints.push('点圆圈划掉');
+    if (o.link) hints.push('点文字打开');
+    if (hints.length) tip.appendChild(el('div', 'tip-f', hints.join(' · ')));
+    // place it under the row, or above if there is no room; never outside the window
+    const zoom = parseFloat(document.documentElement.style.zoom) || 1;
+    const rb = row.getBoundingClientRect();
+    const vw = window.innerWidth / zoom, vh = window.innerHeight / zoom;
+    tip.style.maxWidth = Math.max(180, vw - 24) + 'px';
+    tip.style.left = '0px'; tip.style.top = '0px';
+    const tb = tip.getBoundingClientRect();
+    let x = Math.min(Math.max(8, rb.left), vw - tb.width - 8);
+    let y = rb.bottom + 6;
+    if (y + tb.height > vh - 6) y = Math.max(6, rb.top - tb.height - 6);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tip.classList.add('on');
+  }
+  tip.addEventListener('mouseenter', () => clearTimeout(tipTimer));
+  tip.addEventListener('mouseleave', () => { tipTimer = setTimeout(tipHide, 120); });
+  window.addEventListener('scroll', tipHide, true);
+  window.addEventListener('blur', tipHide);
+
+  // The window follows the cards' height, but never runs past the bottom of the screen.
+  // If the cards are taller than that, they scroll inside the window.
+  function room() {
+    const s = window.screen;
+    const bottom = (s.availTop || 0) + (s.availHeight || s.height || 900);
+    return Math.max(240, Math.min(bottom - (window.screenY || 0), s.availHeight || 900));
+  }
+  function clip() { document.documentElement.classList.toggle('clip', root.getBoundingClientRect().height > window.innerHeight + 2); }
+  function fit() {
+    requestAnimationFrame(() => { W.fit(Math.min(Math.ceil(root.getBoundingClientRect().height), room())); setTimeout(clip, 120); });
+  }
+  window.addEventListener('resize', clip);
+  let lastY = window.screenY;
+  setInterval(() => { if (window.screenY !== lastY) { lastY = window.screenY; fit(); } }, 1500);
 
   window.addEventListener('contextmenu', e => { if (e.target && e.target.id === 'qn') return; e.preventDefault(); W.menu(); });
   W.onState(render);

@@ -1,0 +1,4 @@
+{
+ "payload": "{\"version\":9,\"minLoader\":1,\"name\":\"v1.11.0\",\"note\":\"外壳 v1.11.0：外壳也能自己更新\",\"files\":{\"core.js\":\"7ec7d721a1879e09475dbfcc02e3edf888e29ce11b18cd95379f283f35c75939\",\"key-preload.js\":\"3aa7f4f2bad7a2808c25ebfb65150e9a7c7eae854295ec0987aa424ae968b4a2\",\"key.html\":\"a4ca1d261950589a53be40dcb82e8c7229c57b520c293427c445e6ccdc094993\",\"preload.js\":\"96cdba41af7aafe815169ba12ecdf51478babb570e02ba371f104cdb2a5cd78e\"}}",
+ "sig": "dSzF1xcAWpXd9wyCDKOb8ruiIAvHJ2NjEOeO8VhGhpKTPbuVDRI38CV0RGcrQqQ+KN6lUq+eBhfmCNoYDy0hAg=="
+}

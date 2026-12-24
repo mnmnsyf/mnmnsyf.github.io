@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>设置 GitHub 钥匙</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2230;--fg2:#5b6272;--line:#dfe2e8;--accent:#3b5bdb;--ok:#2f9e5b;--bad:#d9485f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14161c;--card:#1c1f27;--fg:#e9ebf1;--fg2:#a6acba;--line:#2f3442;--accent:#8ea5ff;--ok:#6fd394;--bad:#ff7f90;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 22px;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+h1{font-size:18px;margin:0 0 6px}
+p{margin:0 0 10px;color:var(--fg2)}
+ol{margin:0 0 12px;padding-left:20px;color:var(--fg2)}
+li{margin-bottom:3px}
+b{color:var(--fg)}
+input{width:100%;font:13px Consolas,monospace;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.row{display:flex;gap:8px;margin-top:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:8px 14px;cursor:pointer;background:var(--accent);color:#fff}
+button.ghost{background:transparent;color:var(--fg2);border:1px solid var(--line)}
+button:disabled{opacity:.6;cursor:default}
+a{color:var(--accent);cursor:pointer;text-decoration:underline}
+#msg{min-height:44px;margin-top:12px;font-weight:600}
+#msg.ok{color:var(--ok)} #msg.bad{color:var(--bad)}
+</style></head><body>
+<h1>设置 GitHub 钥匙</h1>
+<p>有了这个只读钥匙，小组件就能读你私有仓库 task-board-data 里的任务（Claude 和 Gemini 都改这一份）。钥匙加密存在这台电脑上，不会上传。</p>
+<ol>
+  <li><a id="open">点这里打开 GitHub 生成页面</a></li>
+  <li>Repository access 选 <b>Only select repositories</b> → 选 <b>task-board-data</b></li>
+  <li>Permissions → Repository permissions → <b>Contents</b> 选 <b>Read-only</b></li>
+  <li>点 Generate token，把以 github_pat_ 开头的整串复制，粘到下面</li>
+</ol>
+<input id="tok" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+<div class="row">
+  <button id="save">保存并测试</button>
+  <button id="del" class="ghost" hidden>删除钥匙</button>
+</div>
+<div id="msg"></div>
+<script>
+const $ = id => document.getElementById(id);
+const say = (t, ok) => { $('msg').textContent = t || ''; $('msg').className = ok === undefined ? '' : (ok ? 'ok' : 'bad'); };
+$('open').onclick = () => keyApi.openPage();
+keyApi.state().then(s => { if (s && s.has) { $('del').hidden = false; say('已经有一个钥匙在用。粘一个新的进来会替换掉它。'); } });
+async function save() {
+  $('save').disabled = true; say('正在测试…');
+  const r = await keyApi.save($('tok').value);
+  $('save').disabled = false; say(r.msg, r.ok);
+  if (r.ok) { $('tok').value = ''; $('del').hidden = false; setTimeout(() => window.close(), 2500); }
+}
+$('save').onclick = save;
+$('tok').addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+$('del').onclick = async () => { const r = await keyApi.remove(); say(r.msg, r.ok); $('del').hidden = true; };
+</script>
+</body></html>

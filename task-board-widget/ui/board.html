@@ -148,14 +148,14 @@ h2{font-size:13px;letter-spacing:.08em;color:var(--fg-3);font-weight:600;margin:
 html.fl,html.fl body{height:100%}
 html.fl body{overflow:auto}
 html.fl header.top{-webkit-app-region:drag;padding-top:12px;align-items:center;user-select:none}
-html.fl .bar{-webkit-app-region:drag}html.fl .bar .seg a{-webkit-app-region:no-drag}
+
 html.fl header.top button,html.fl header.top a,html.fl .winctl{-webkit-app-region:no-drag}
 html.fl .wrap{max-width:1180px;padding:0 32px 40px}
 html.fl header.top{padding-right:120px}
 /* wide window: today splits into two columns */
 .col{display:contents}
 .wide-only{display:none}
-@media (min-width:880px){
+@media (min-width:1000px){
   html.fl #view-today:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
   html.fl #view-today .col{display:flex;flex-direction:column;gap:18px;min-width:0}
   html.fl .wide-only{display:block}

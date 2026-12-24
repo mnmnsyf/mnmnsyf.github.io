@@ -1,7 +1,7 @@
 {
-  "version": 10,
+  "version": 11,
   "minShell": 5,
-  "name": "v1.10.0",
-  "note": "完整任务板排版：铺满窗口，今天分两栏",
+  "name": "v1.11.0",
+  "note": "鼠标停在一件事上能看全文；项目名变成彩色小标签；卡片更不透明",
   "files": ["widget.html", "widget.css", "widget.js", "quicknote.js", "board.html"]
 }
