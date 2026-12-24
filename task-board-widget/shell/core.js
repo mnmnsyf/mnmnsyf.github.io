@@ -9,8 +9,8 @@ const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, screen, pow
 const path = require('path');
 const fs = require('fs');
 
-const SHELL_VERSION = 9;
-const SHELL_NAME = 'v1.11.0';
+const SHELL_VERSION = 10;
+const SHELL_NAME = 'v1.12.0';
 const TB = global.TB || null;            // the loader (../main.js); missing only when run on its own
 const APP = TB ? TB.appDir : path.join(__dirname, '..');
 // New shells come from your own repo, same branch as the UI. The loader checks their signature.
@@ -414,6 +414,7 @@ function buildMenu() {
     { label: '总在最前面', type: 'checkbox', checked: !!settings.pinned, click: m => { settings.pinned = m.checked; saveSettings(); if (widget) widget.setAlwaysOnTop(m.checked, 'floating'); } },
     { label: '透明度', submenu: [1, 0.9, 0.8, 0.7, 0.6].map(v => ({ label: Math.round(v * 100) + '%', type: 'radio', checked: Math.abs(op - v) < 0.01, click: () => { settings.opacity = v; saveSettings(); if (widget) widget.setOpacity(v); } })) },
     { label: '大小', submenu: [[0.85, '小'], [1, '中'], [1.15, '大']].map(([v, n]) => ({ label: n, type: 'radio', checked: Math.abs(zoom - v) < 0.01, click: () => { settings.zoom = v; saveSettings(); pushState(); } })) },
+    { label: '惊喜特效', type: 'checkbox', checked: !store.fxOff, click: m => { if (m.checked) delete store.fxOff; else store.fxOff = true; saveStore(); pushState(); } },
     { label: '开机自动打开', type: 'checkbox', checked: atLogin, click: m => app.setLoginItemSettings({ ...loginItemArgs(), openAtLogin: m.checked }) },
     { type: 'separator' },
     { label: '检查更新', click: () => { delete settings.badUi; saveSettings(); checkUi(true); checkShell(true); } },

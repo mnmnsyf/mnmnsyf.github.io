@@ -1,8 +1,8 @@
 {
-  "version": 14,
+  "version": 15,
   "minShell": 5,
-  "name": "v1.14.0",
-  "note": "更新界面时也马上读最新任务",
+  "name": "v1.15.0",
+  "note": "彩蛋图标：点一下就再放，右键开关",
   "files": [
     "widget.html",
     "widget.css",
