@@ -503,5 +503,7 @@
   window.addEventListener('contextmenu', e => { if (e.target && e.target.id === 'qn') return; e.preventDefault(); W.menu(); });
   W.onState(render);
   W.ready();
+  // a new UI (e.g. right after 检查更新) also fetches the latest task data, so new days and effects show at once
+  setTimeout(() => W.refresh(), 1500);
   setInterval(() => { if (last) render(last); }, 60 * 1000);
 })();
