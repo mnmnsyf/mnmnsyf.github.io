@@ -403,8 +403,13 @@
     b.onclick = ev => {
       ev.stopPropagation(); tipHide();
       b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
-      window.TBFX.play(e);
+      window.TBFX.play(e); fxSay(b, e, e.duration);
     };
+    // a speech bubble only when the day's entry has something to say to you
+    if (e.say) {
+      b.addEventListener('mouseenter', () => fxSay(b, e, 0));
+      b.addEventListener('mouseleave', () => fxSayHide(400));
+    }
     b.addEventListener('contextmenu', ev => {
       ev.preventDefault(); ev.stopPropagation(); tipHide();
       if (!off) window.TBFX.stop();
@@ -413,8 +418,28 @@
     card.appendChild(b);
     // plays once a day by itself (unless turned off)
     const seen = todayS + ':' + e.id;
-    if (!off && store().fxSeen !== seen) { put('fxSeen', seen); setTimeout(() => window.TBFX.play(e), 700); }
+    if (!off && store().fxSeen !== seen) { put('fxSeen', seen); setTimeout(() => { window.TBFX.play(e); fxSay(b, e, e.duration); }, 700); }
   }
+  const sayEl = el('div', 'fx-say'); document.body.appendChild(sayEl);
+  let sayTimer = null;
+  function fxSay(b, e, secs) {
+    if (!e.say) return;
+    // the badge may have been re-drawn since; use the one on screen now
+    const badge = b.isConnected ? b : document.querySelector('.fx-badge');
+    if (!badge) return;
+    clearTimeout(sayTimer);
+    sayEl.textContent = e.say;
+    const zoom = parseFloat(document.documentElement.style.zoom) || 1;
+    const r = badge.getBoundingClientRect(), vw = window.innerWidth / zoom;
+    sayEl.style.left = '0px'; sayEl.style.top = '0px';
+    const w = sayEl.getBoundingClientRect().width;
+    const x = Math.max(8, Math.min(r.left + r.width / 2 - w + 22, vw - w - 8));
+    sayEl.style.left = x + 'px'; sayEl.style.top = (r.bottom + 8) + 'px';
+    sayEl.style.setProperty('--tail', Math.max(14, Math.min(w - 14, r.left + r.width / 2 - x)) + 'px');
+    sayEl.classList.add('on');
+    if (secs) sayTimer = setTimeout(() => fxSayHide(0), secs * 1000);
+  }
+  function fxSayHide(delay) { clearTimeout(sayTimer); sayTimer = setTimeout(() => sayEl.classList.remove('on'), delay); }
   // ---- project tags: same name, same color ----
   function hue(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.codePointAt(0)) % 360; return h; }
   function abbr(s) {

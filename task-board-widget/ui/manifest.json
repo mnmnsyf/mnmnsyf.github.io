@@ -1,8 +1,8 @@
 {
-  "version": 16,
+  "version": 17,
   "minShell": 5,
-  "name": "v1.16.0",
-  "note": "彩蛋图标不再弹小卡片",
+  "name": "v1.17.0",
+  "note": "有话想说的日子会冒出一个对话气泡",
   "files": [
     "widget.html",
     "widget.css",

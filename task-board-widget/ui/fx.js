@@ -23,9 +23,9 @@
   function clean(e) {
     if (!e || typeof e !== 'object') return null;
     const layers = (Array.isArray(e.layers) ? e.layers : []).filter(l => l && KINDS.includes(l.kind)).slice(0, 4);
-    const icon = str(e.icon, 4), message = str(e.message, 40);
+    const icon = str(e.icon, 4), message = str(e.message, 40), say = str(e.say, 80);
     if (!layers.length && !icon && !message) return null;
-    return { id: str(e.id, 60) || 'fx', icon, message, duration: num(e.duration, 6, 2, 12), layers };
+    return { id: str(e.id, 60) || 'fx', icon, message, say, duration: num(e.duration, 6, 2, 12), layers };
   }
   function forDay(list, day) {
     if (!Array.isArray(list)) return null;
